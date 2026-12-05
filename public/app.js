@@ -7,6 +7,15 @@ const DEMO_KEY = 'tdt_seen_demo';
 
 const INTEREST_OPTIONS = ['Football', 'Music', 'Games', 'Cooking'];
 
+const SUBTOPICS = [
+  { id: 'overview', label: '1. What is Binary Search?', prompt: 'What is Binary Search and how does it work?' },
+  { id: 'sorted', label: '2. Why Sorted Input Matters', prompt: 'Why must the array be sorted in ascending order?' },
+  { id: 'mid', label: '3. Finding mid = floor((low + high) / 2)', prompt: 'How is mid calculated?' },
+  { id: 'updates', label: '4. Updating low & high', prompt: 'How do low and high update?' },
+  { id: 'stop', label: '5. Stopping & Absent Target', prompt: 'When does the search stop?' },
+  { id: 'complexity', label: '6. Time O(log n) & Space O(1)', prompt: 'What is the time and space complexity?' },
+];
+
 const PICTORIAL_STEPS = [
   {
     title: '1. Sorted Array',
@@ -186,6 +195,8 @@ const els = {
   chatbotClearBtn: document.getElementById('chatbot-clear-btn'),
   themeToggleBtn: document.getElementById('theme-toggle-btn'),
   showDemoBtn: document.getElementById('show-demo-btn'),
+  subtopicsToggleBtn: document.getElementById('subtopics-toggle-btn'),
+  subtopicsList: document.getElementById('subtopics-list'),
   pictorialWalkthrough: document.getElementById('pictorial-walkthrough'),
   interestOptions: document.getElementById('interest-options'),
   startingEstimate: document.getElementById('starting-estimate'),
@@ -202,6 +213,8 @@ let state = {
   runId: null,
   run: null,
   selectedBuddy: 'bolt',
+  activeSubtopic: null,
+  subtopicsOpen: true,
   interests: [],
   startingEstimate: 'basics',
   demoStep: 0,
@@ -248,6 +261,29 @@ let state = {
 
 function getBuddy(id) {
   return BUDDIES.find((b) => b.id === id) || BUDDIES[0];
+}
+
+function renderSubtopics() {
+  if (!els.subtopicsList || !els.subtopicsToggleBtn) return;
+  els.subtopicsToggleBtn.setAttribute('aria-expanded', String(state.subtopicsOpen));
+  els.subtopicsToggleBtn.textContent = state.subtopicsOpen
+    ? 'Binary Search Subtopics ▾'
+    : 'Binary Search Subtopics ▸';
+  els.subtopicsList.classList.toggle('hidden', !state.subtopicsOpen);
+
+  els.subtopicsList.replaceChildren();
+  for (const topic of SUBTOPICS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = state.activeSubtopic === topic.id ? 'subtopic-btn active' : 'subtopic-btn';
+    btn.textContent = topic.label;
+    btn.addEventListener('click', () => {
+      state.activeSubtopic = topic.id;
+      renderSubtopics();
+      handleAskQuestion(topic.prompt);
+    });
+    els.subtopicsList.appendChild(btn);
+  }
 }
 
 function renderPictorialWalkthrough() {
@@ -1309,7 +1345,15 @@ if (els.demoNextBtn) {
   });
 }
 
+if (els.subtopicsToggleBtn) {
+  els.subtopicsToggleBtn.addEventListener('click', () => {
+    state.subtopicsOpen = !state.subtopicsOpen;
+    renderSubtopics();
+  });
+}
+
 renderPracticeArray();
+renderSubtopics();
 renderPictorialWalkthrough();
 renderAll();
 restoreOpenRun();

@@ -103,6 +103,52 @@ body {
   padding-top: 0.75rem;
 }
 
+.subtopics-box {
+  margin-top: 0.85rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+.subtopics-toggle {
+  width: 100%;
+  text-align: left;
+  font-size: 0.88rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.subtopics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.subtopic-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--chip-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.subtopic-btn:hover {
+  border-color: var(--primary);
+  background: var(--chip-hover);
+}
+
+.subtopic-btn.active {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
+}
+
 .walkthrough-summary {
   font-size: 0.9rem;
   font-weight: 700;
