@@ -47,9 +47,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
 
   if (url.pathname === '/api/tutor') {
-    const query = Object.fromEntries(url.searchParams.entries());
     const body = req.method === 'POST' ? await readJsonBody(req) : {};
-    const result = await handleTutorRequest({ method: req.method, query, body });
+    const result = await handleTutorRequest({ method: req.method, body });
     return sendJson(res, result.status, result.body);
   }
 

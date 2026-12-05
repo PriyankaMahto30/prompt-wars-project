@@ -9,8 +9,8 @@ Teach, Don't Tell is an AI tutor that helps learners trace Binary Search themsel
 ## Stack
 
 - **Frontend:** Plain HTML, CSS, and ES Modules (`public/index.html`, `public/styles.css`, `public/app.js`)
-- **Backend:** Node 20+ serverless functions for Vercel (`api/tutor.js`, `api/teach.js`) and a zero-dependency local dev server (`server.js`)
-- **Database:** Supabase Postgres via REST API (`src/storage.js`, `supabase/schema.sql`), with an in-memory store for local development and tests
+- **Backend:** Stateless Node 20+ serverless functions for Vercel (`api/tutor.js`, `api/teach.js`) and a zero-dependency local dev server (`server.js`)
+- **Persistence:** Browser `localStorage` (no database required)
 - **AI:** Gemini REST API with structured JSON schema output (`src/aiClient.js`), defaulting to `gemini-3.5-flash-lite` via `GEMINI_MODEL`
 - **Tests:** `node:test` (`tests/flow.test.js`, `tests/ai.test.js`, `tests/api.test.js`, `tests/teachAndReview.test.js`)
 
@@ -19,21 +19,18 @@ Teach, Don't Tell is an AI tutor that helps learners trace Binary Search themsel
 ### Local Development
 
 1. Requires Node 20+ (tested on Node 24). No `npm install` needed (zero runtime dependencies).
-2. Copy `.env.example` to `.env` if you want to test with real keys, or run without keys to exercise the rule-based fallback and in-memory store:
+2. Copy `.env.example` to `.env` if you want to test with a Gemini key, or run without a key to exercise the rule-based fallback:
    ```bash
    npm test
    npm run dev
    ```
 3. Open `http://localhost:3000`.
 
-### Supabase & Vercel Deployment
+### Vercel Deployment
 
-1. Run [`supabase/schema.sql`](supabase/schema.sql) in your Supabase SQL Editor to create the `runs` table with Row Level Security enabled and zero browser access.
-2. Deploy to Vercel and configure environment variables:
+1. Deploy to Vercel and configure environment variables:
    - `GEMINI_API_KEY`
    - `GEMINI_MODEL` (optional, defaults to `gemini-3.5-flash-lite`)
-   - `SUPABASE_URL`
-   - `SUPABASE_SECRET_KEY` (sent server-side in the `apikey` header only)
 
 ## AI Integration & Prompt Structure
 

@@ -1,5 +1,5 @@
 const PRACTICE_ARRAY = [3, 8, 12, 17, 23, 31, 38, 42, 56];
-const STORAGE_KEY = 'tdt_run_id';
+const STORAGE_KEY = 'tdt_active_run';
 const STREAK_KEY = 'tdt_non_mastery_streak';
 const STREAK_COUNTED_KEY = 'tdt_streak_counted_run';
 
@@ -88,6 +88,7 @@ const els = {
 
 let state = {
   runId: null,
+  run: null,
   selectedBuddy: 'bolt',
   view: {
     turn: 0,
@@ -359,14 +360,16 @@ async function submitTeachBack() {
     const res = await fetch('/api/teach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ runId: state.runId, text: state.teach.text }),
+      body: JSON.stringify({ runId: state.runId, run: state.run, text: state.teach.text }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(data.error || `Teach-Back failed (${res.status})`);
     }
+    state.run = data.run;
     state.view = data.view;
     state.teach.result = data.teachResult;
+    saveRunToStorage();
   } catch (err) {
     showError(err.message);
   } finally {
@@ -743,12 +746,26 @@ async function apiPost(payload) {
   return data;
 }
 
+function saveRunToStorage() {
+  if (!state.runId || !state.run) return;
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      runId: state.runId,
+      run: state.run,
+      view: state.view,
+      teachResult: state.teach.result,
+    })
+  );
+}
+
 async function ensureRunStarted() {
-  if (state.runId) return state.runId;
+  if (state.runId && state.run) return state.runId;
   const data = await apiPost({ action: 'start', buddyId: state.selectedBuddy });
   state.runId = data.runId;
+  state.run = data.run;
   state.view = data.view;
-  localStorage.setItem(STORAGE_KEY, data.runId);
+  saveRunToStorage();
   return data.runId;
 }
 
@@ -766,10 +783,13 @@ async function handleSubmit(event) {
     const data = await apiPost({
       action: 'turn',
       runId,
+      run: state.run,
       turn: state.view.turn,
       text,
     });
+    state.run = data.run;
     state.view = data.view;
+    saveRunToStorage();
     els.answerInput.value = '';
     els.charCounter.textContent = '0 / 1500';
   } catch (err) {
@@ -792,9 +812,12 @@ async function handleShowSolution() {
     const data = await apiPost({
       action: 'show_solution',
       runId,
+      run: state.run,
       turn: state.view.turn,
     });
+    state.run = data.run;
     state.view = data.view;
+    saveRunToStorage();
   } catch (err) {
     showError(err.message);
   } finally {
@@ -808,6 +831,7 @@ function handleNewRun() {
   clearTeachVideo();
   stopReviewPlayback();
   state.runId = null;
+  state.run = null;
   state.teach.text = '';
   state.teach.result = null;
   state.review.initializedForRun = null;
@@ -832,23 +856,24 @@ function handleNewRun() {
   renderAll();
 }
 
-async function restoreOpenRun() {
-  const savedId = localStorage.getItem(STORAGE_KEY);
-  if (!savedId) return;
+function restoreOpenRun() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
 
   try {
-    const res = await fetch(`/api/tutor?runId=${encodeURIComponent(savedId)}`);
-    if (!res.ok) {
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.runId || !saved.run || !saved.view) {
       localStorage.removeItem(STORAGE_KEY);
       return;
     }
-    const data = await res.json();
-    state.runId = data.runId;
-    state.view = data.view;
-    state.selectedBuddy = data.view.buddyId || 'bolt';
+    state.runId = saved.runId;
+    state.run = saved.run;
+    state.view = saved.view;
+    state.selectedBuddy = saved.view.buddyId || 'bolt';
+    state.teach.result = saved.teachResult || null;
     renderAll();
   } catch {
-    // Keep clean initial state if restore fails
+    localStorage.removeItem(STORAGE_KEY);
   }
 }
 

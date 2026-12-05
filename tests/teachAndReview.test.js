@@ -1,33 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryStore } from '../src/storage.js';
 import { handleTutorRequest } from '../src/handlers/tutorHandler.js';
 import { handleTeachRequest } from '../src/handlers/teachHandler.js';
 import { evaluateTeachBack } from '../src/teachBack.js';
 import { getSuggestedChapter, shouldOfferReviewLesson } from '../src/reviewLesson.js';
 
 test('Teach-Back refuses unfinished run and enforces max 3 attempts without altering turn/hints/label', async () => {
-  const store = createMemoryStore();
   const start = await handleTutorRequest({
     method: 'POST',
     body: { action: 'start', buddyId: 'bolt' },
-    store,
   });
-  const runId = start.body.runId;
+  const { runId } = start.body;
+  let currentRun = start.body.run;
 
   const unfinished = await handleTeachRequest({
     method: 'POST',
-    body: { runId, text: 'Array must be sorted' },
-    store,
+    body: { runId, run: currentRun, text: 'Array must be sorted' },
   });
   assert.equal(unfinished.status, 409);
 
   // Finish run via Show Solution
   const finished = await handleTutorRequest({
     method: 'POST',
-    body: { action: 'show_solution', runId, turn: 0 },
-    store,
+    body: { action: 'show_solution', runId, run: currentRun, turn: 0 },
   });
+  currentRun = finished.body.run;
   assert.equal(finished.body.view.done, true);
   assert.equal(finished.body.view.label, 'Getting Started');
 
@@ -48,11 +45,11 @@ test('Teach-Back refuses unfinished run and enforces max 3 attempts without alte
   for (let i = 1; i <= 3; i += 1) {
     const res = await handleTeachRequest({
       method: 'POST',
-      body: { runId, text: `Attempt ${i}: sorted array and mid` },
-      store,
+      body: { runId, run: currentRun, text: `Attempt ${i}: sorted array and mid` },
       evaluator: mockTeachEval,
     });
     assert.equal(res.status, 200);
+    currentRun = res.body.run;
     assert.equal(res.body.teachResult.attemptsLeft, 3 - i);
     assert.equal(res.body.view.turn, 0);
     assert.equal(res.body.view.hintsUsed, 0);
@@ -61,8 +58,7 @@ test('Teach-Back refuses unfinished run and enforces max 3 attempts without alte
 
   const fourth = await handleTeachRequest({
     method: 'POST',
-    body: { runId, text: 'Attempt 4' },
-    store,
+    body: { runId, run: currentRun, text: 'Attempt 4' },
     evaluator: mockTeachEval,
   });
   assert.equal(fourth.status, 409);

@@ -1,5 +1,7 @@
 /**
- * Request handler for /api/tutor (GET to restore a run, POST to start/submit/show solution).
+ * Stateless request handler for /api/tutor.
+ * Run state is persisted in browser storage (localStorage) and passed per request.
+ * Secrets (GEMINI_API_KEY) and private reference answers stay on the server.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -12,10 +14,9 @@ import {
 } from '../flow.js';
 import { screenInput } from '../screening.js';
 import { evaluateTutorTurn } from '../aiClient.js';
-import { getStore } from '../storage.js';
 
 /**
- * Build the public UI view object from internal run state.
+ * Build the public UI view object from run state.
  * @param {object} run
  */
 export function buildRunView(run) {
@@ -37,69 +38,53 @@ export function buildRunView(run) {
   };
 }
 
+function normalizeRunState(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (typeof raw.turn !== 'number' || typeof raw.done !== 'boolean') return null;
+  return {
+    ...createInitialRun(raw.buddyId),
+    ...raw,
+    checkpoints: {
+      mids: Boolean(raw.checkpoints?.mids),
+      updates: Boolean(raw.checkpoints?.updates),
+      final_index: Boolean(raw.checkpoints?.final_index),
+      count: Boolean(raw.checkpoints?.count),
+    },
+    messages: Array.isArray(raw.messages) ? raw.messages : [],
+    learnerHistory: Array.isArray(raw.learnerHistory) ? raw.learnerHistory : [],
+    previousHints: Array.isArray(raw.previousHints) ? raw.previousHints : [],
+  };
+}
+
 /**
- * Handle GET /api/tutor?runId=<uuid> and POST /api/tutor.
+ * Handle POST /api/tutor (start, turn, show_solution).
  */
 export async function handleTutorRequest({
   method,
-  query = {},
   body = {},
-  store = getStore(),
   evaluator = evaluateTutorTurn,
 }) {
-  if (method === 'GET') {
-    const runId = typeof query.runId === 'string' ? query.runId.trim() : '';
-    if (!runId) {
-      return { status: 400, body: { error: 'Missing runId query parameter.' } };
-    }
-    try {
-      const record = await store.getRun(runId);
-      if (!record) {
-        return { status: 404, body: { error: 'Run not found.' } };
-      }
-      return { status: 200, body: { runId: record.id, view: record.view } };
-    } catch {
-      return { status: 503, body: { error: 'Database error while loading run.' } };
-    }
-  }
-
   if (method !== 'POST') {
     return { status: 405, body: { error: 'Method not allowed.' } };
   }
 
-  const action = body?.action || (body?.runId ? 'turn' : 'start');
+  const action = body?.action || (body?.run ? 'turn' : 'start');
 
   // 1. Start a new run
   if (action === 'start') {
     const id = randomUUID();
-    const state = createInitialRun(body?.buddyId);
-    const view = buildRunView(state);
-    try {
-      await store.createRun({ id, state, view });
-      return { status: 201, body: { runId: id, view } };
-    } catch {
-      return { status: 503, body: { error: 'Database error while starting run.' } };
-    }
+    const run = createInitialRun(body?.buddyId);
+    const view = buildRunView(run);
+    return { status: 201, body: { runId: id, run, view } };
   }
 
-  // 2. Existing run actions require runId
+  // 2. Existing run actions require valid run state from browser storage
   const runId = typeof body?.runId === 'string' ? body.runId.trim() : '';
-  if (!runId) {
-    return { status: 400, body: { error: 'Missing runId.' } };
+  const currentRun = normalizeRunState(body?.run);
+  if (!runId || !currentRun) {
+    return { status: 400, body: { error: 'Missing or invalid run state.' } };
   }
 
-  let record;
-  try {
-    record = await store.getRun(runId);
-  } catch {
-    return { status: 503, body: { error: 'Database error while loading run.' } };
-  }
-
-  if (!record) {
-    return { status: 404, body: { error: 'Run not found.' } };
-  }
-
-  const currentRun = record.state;
   if (currentRun.done) {
     return {
       status: 409,
@@ -120,21 +105,10 @@ export async function handleTutorRequest({
     if (!res.ok) {
       return { status: res.status || 409, body: { error: res.error } };
     }
-    const nextView = buildRunView(res.run);
-    try {
-      const updated = await store.updateRun({
-        id: runId,
-        expectedTurn: currentRun.turn,
-        state: res.run,
-        view: nextView,
-      });
-      if (!updated.ok) {
-        return { status: 409, body: { error: 'Run state changed; please refresh.' } };
-      }
-      return { status: 200, body: { runId, view: nextView } };
-    } catch {
-      return { status: 503, body: { error: 'Database error while saving solution.' } };
-    }
+    return {
+      status: 200,
+      body: { runId, run: res.run, view: buildRunView(res.run) },
+    };
   }
 
   // 4. Learner turn submission
@@ -167,25 +141,12 @@ export async function handleTutorRequest({
     return { status: flowRes.status || 409, body: { error: flowRes.error } };
   }
 
-  const nextView = buildRunView(flowRes.run);
-  try {
-    const updated = await store.updateRun({
-      id: runId,
-      expectedTurn: currentRun.turn,
-      state: flowRes.run,
-      view: nextView,
-    });
-    if (!updated.ok) {
-      return {
-        status: 409,
-        body: { error: 'Duplicate submission ignored; turn already recorded.' },
-      };
-    }
-    return { status: 200, body: { runId, view: nextView } };
-  } catch {
-    return {
-      status: 503,
-      body: { error: 'Database error while saving turn. Turn was not counted.' },
-    };
-  }
+  return {
+    status: 200,
+    body: {
+      runId,
+      run: flowRes.run,
+      view: buildRunView(flowRes.run),
+    },
+  };
 }
