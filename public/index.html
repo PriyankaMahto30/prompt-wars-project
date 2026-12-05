@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teach, Don't Tell — Binary Search Tutor</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <h1>Teach, Don't Tell</h1>
+        <p>A Binary Search tutor that helps you find the answer yourself.</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="practice-panel card" aria-labelledby="practice-heading">
+        <h2 id="practice-heading" class="practice-title">
+          Find <span class="target-badge">31</span> using Binary Search
+        </h2>
+
+        <div id="array-grid" class="array-grid" role="list" aria-label="Sorted array elements"></div>
+
+        <h3 class="checklist-heading">Your explanation should include</h3>
+        <ul class="requirements-list">
+          <li>The initial <code>low</code> and <code>high</code></li>
+          <li>Each <code>mid</code> index and its value</li>
+          <li>How <code>low</code> or <code>high</code> changes</li>
+          <li>The final index of the target</li>
+          <li>How many middle elements you inspected</li>
+        </ul>
+      </aside>
+
+      <section class="tutor-column" aria-label="Tutoring session">
+        <div class="card buddy-card">
+          <fieldset id="buddy-fieldset" class="buddy-fieldset">
+            <legend class="card-title">Choose your study buddy (you can teach them afterwards)</legend>
+            <div class="buddy-options" id="buddy-options"></div>
+          </fieldset>
+        </div>
+
+        <div class="card meters-card" aria-live="polite">
+          <div class="meters-row">
+            <div class="meter-group">
+              <span class="meter-label">Turns</span>
+              <span id="turn-dots" class="dots" aria-hidden="true"></span>
+            </div>
+            <div class="meter-group">
+              <span class="meter-label">Hints</span>
+              <span id="hint-dots" class="dots" aria-hidden="true"></span>
+            </div>
+          </div>
+          <p id="meter-status" class="meter-status">Turn 0 of 3 · Hints 0 of 2</p>
+        </div>
+
+        <div id="chat-log" class="chat-log" aria-live="polite" aria-label="Tutoring conversation"></div>
+
+        <div id="loading-banner" class="card loading-banner hidden" role="status" aria-live="polite">
+          Evaluating your explanation...
+        </div>
+
+        <div id="error-banner" class="card error-banner hidden" role="alert"></div>
+
+        <section id="summary-card" class="card summary-card hidden" aria-labelledby="summary-heading">
+          <h2 id="summary-heading" class="summary-title"></h2>
+          <p id="summary-reason" class="summary-reason"></p>
+          <ul id="summary-checkpoints" class="summary-checkpoints"></ul>
+          <p id="summary-next-step" class="summary-next-step"></p>
+        </section>
+
+        <section id="teach-back-mount" class="hidden" aria-label="Teach-Back"></section>
+        <section id="review-lesson-mount" class="hidden" aria-label="Review lesson"></section>
+
+        <form id="answer-form" class="card answer-card">
+          <label for="answer-input" class="card-title">Your answer or question</label>
+          <textarea
+            id="answer-input"
+            name="answer"
+            rows="5"
+            maxlength="1500"
+            placeholder="Explain your trace in words or as a table"
+          ></textarea>
+          <div class="form-footer">
+            <div class="button-group">
+              <button type="submit" id="submit-btn" class="btn btn-primary">Submit</button>
+              <button type="button" id="show-solution-btn" class="btn btn-outline">
+                Show Solution
+              </button>
+              <button type="button" id="new-run-btn" class="btn btn-outline hidden">
+                Start New Run
+              </button>
+            </div>
+            <span id="char-counter" class="char-counter">0 / 1500</span>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
