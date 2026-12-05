@@ -51,7 +51,7 @@ test('Teach-Back refuses unfinished run and enforces max 3 attempts without alte
     assert.equal(res.status, 200);
     currentRun = res.body.run;
     assert.equal(res.body.teachResult.attemptsLeft, 3 - i);
-    assert.equal(res.body.view.turn, 0);
+    assert.equal(res.body.view.turn, 1);
     assert.equal(res.body.view.hintsUsed, 0);
     assert.equal(res.body.view.label, 'Getting Started');
   }

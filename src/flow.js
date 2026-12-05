@@ -155,6 +155,9 @@ export function applyShowSolution(run) {
     return { ok: false, status: 409, error: 'This run is already finished. Start a new run to try again.' };
   }
   const next = structuredClone(run);
+  if (next.turn < MAX_TURNS) {
+    next.turn += 1;
+  }
   finishWithSolution(next);
   return { ok: true, run: next };
 }
