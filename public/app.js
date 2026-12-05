@@ -332,13 +332,18 @@ function renderPreferences() {
       btn.textContent = interest;
       btn.setAttribute('aria-pressed', String(active));
       btn.addEventListener('click', () => {
-        if (state.interests.includes(interest)) {
+        const turningOn = !state.interests.includes(interest);
+        if (!turningOn) {
           state.interests = state.interests.filter((i) => i !== interest);
         } else {
           state.interests = [...state.interests, interest];
         }
         saveRunToStorage();
         renderPreferences();
+        renderChatbot();
+        if (turningOn) {
+          handleAskQuestion(`Explain Binary Search using a ${interest} situation`);
+        }
       });
       els.interestOptions.appendChild(btn);
     }
@@ -458,6 +463,13 @@ function renderMessages() {
 }
 
 function renderChatbot() {
+  const subtitleEl = document.querySelector('.chatbot-subtitle');
+  if (subtitleEl) {
+    subtitleEl.textContent =
+      state.interests.length > 0
+        ? `Ask unlimited questions · Theme: ${state.interests.join(', ')}`
+        : 'Ask unlimited questions anytime';
+  }
   els.chatbotLog.replaceChildren();
 
   if (state.qaMessages.length === 0) {

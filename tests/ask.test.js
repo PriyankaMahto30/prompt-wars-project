@@ -34,3 +34,16 @@ test('/api/ask redirects prompt injection without leaking', async () => {
   assert.equal(res.status, 200);
   assert.match(res.body.answer, /only answer questions about Binary Search/i);
 });
+
+test('/api/ask personalizes explanation using selected interests', async () => {
+  const res = await handleAskRequest({
+    method: 'POST',
+    body: {
+      question: 'Explain Binary Search using a Football situation',
+      interests: ['Football'],
+    },
+    asker: async ({ question, interests }) => answerQuestionFallback(question, { interests }),
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.body.answer, /football|jersey|lineup/i);
+});
