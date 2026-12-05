@@ -2,6 +2,7 @@ const PRACTICE_ARRAY = [3, 8, 12, 17, 23, 31, 38, 42, 56];
 const STORAGE_KEY = 'tdt_active_run';
 const STREAK_KEY = 'tdt_non_mastery_streak';
 const STREAK_COUNTED_KEY = 'tdt_streak_counted_run';
+const THEME_KEY = 'tdt_theme';
 
 const BUDDIES = [
   { id: 'bolt', name: 'Bolt', title: 'Bolt the robot', emoji: '🤖' },
@@ -99,6 +100,7 @@ const els = {
   chatbotInput: document.getElementById('chatbot-input'),
   chatbotSendBtn: document.getElementById('chatbot-send-btn'),
   chatbotClearBtn: document.getElementById('chatbot-clear-btn'),
+  themeToggleBtn: document.getElementById('theme-toggle-btn'),
 };
 
 let state = {
@@ -1025,6 +1027,23 @@ els.chatbotClearBtn.addEventListener('click', () => {
   saveRunToStorage();
   renderChatbot();
 });
+
+function applyTheme(theme) {
+  const isBw = theme !== 'light';
+  document.documentElement.setAttribute('data-theme', isBw ? 'bw' : 'light');
+  localStorage.setItem(THEME_KEY, isBw ? 'bw' : 'light');
+  if (els.themeToggleBtn) {
+    els.themeToggleBtn.textContent = isBw ? 'Switch to Light Theme' : 'Switch to Black & White Theme';
+  }
+}
+
+if (els.themeToggleBtn) {
+  applyTheme(localStorage.getItem(THEME_KEY) || 'bw');
+  els.themeToggleBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'bw' ? 'light' : 'bw');
+  });
+}
 
 renderPracticeArray();
 renderAll();

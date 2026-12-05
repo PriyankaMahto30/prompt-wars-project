@@ -7,12 +7,45 @@
   --border: #cbd5e1;
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
+  --primary-text: #ffffff;
   --learner-bg: #e2e8f6;
   --target-bg: #fde68a;
+  --target-text: #0f172a;
   --focus-ring: #9a3412;
   --error-bg: #fef2f2;
   --error-border: #dc2626;
   --error-text: #991b1b;
+  --code-bg: #f1f5f9;
+  --bot-bg: #f8fafc;
+  --chip-bg: #eff6ff;
+  --chip-border: #bfdbfe;
+  --chip-hover: #dbeafe;
+  --bar-bg: #dbeafe;
+}
+
+[data-theme='bw'] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --header-bg: #000000;
+  --text: #ffffff;
+  --muted: #d4d4d8;
+  --border: #3f3f46;
+  --primary: #ffffff;
+  --primary-hover: #e4e4e7;
+  --primary-text: #000000;
+  --learner-bg: #18181b;
+  --target-bg: #ffffff;
+  --target-text: #000000;
+  --focus-ring: #ffffff;
+  --error-bg: #18181b;
+  --error-border: #ffffff;
+  --error-text: #ffffff;
+  --code-bg: #18181b;
+  --bot-bg: #111111;
+  --chip-bg: #18181b;
+  --chip-border: #52525b;
+  --chip-hover: #27272a;
+  --bar-bg: #27272a;
 }
 
 *,
@@ -38,6 +71,23 @@ body {
   color: #ffffff;
   padding: 1.5rem 1rem;
   text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.theme-toggle-btn {
+  margin-top: 0.65rem;
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid #71717a;
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-toggle-btn:hover {
+  border-color: #ffffff;
 }
 
 .site-header h1 {
@@ -79,7 +129,7 @@ body {
 .target-badge {
   display: inline-block;
   background: var(--target-bg);
-  color: var(--text);
+  color: var(--target-text);
   padding: 0.05rem 0.45rem;
   border-radius: 5px;
   font-weight: 700;
@@ -97,7 +147,7 @@ body {
   border-radius: 8px;
   padding: 0.45rem 0.25rem;
   text-align: center;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .array-val {
@@ -130,7 +180,7 @@ body {
 }
 
 .requirements-list code {
-  background: #f1f5f9;
+  background: var(--code-bg);
   padding: 0.05rem 0.25rem;
   border-radius: 4px;
   font-size: 0.84rem;
@@ -341,7 +391,7 @@ input:focus-visible {
 
 .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-text);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -349,13 +399,20 @@ input:focus-visible {
 }
 
 .btn-outline {
-  background: #ffffff;
+  background: var(--surface);
   color: var(--primary);
   border-color: var(--primary);
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: #eff6ff;
+  background: var(--chip-bg);
+}
+
+.answer-card textarea,
+.teach-textarea,
+.chatbot-input {
+  background: var(--surface);
+  color: var(--text);
 }
 
 .char-counter {
@@ -382,9 +439,9 @@ input:focus-visible {
 }
 
 .chip-btn {
-  background: #eff6ff;
+  background: var(--chip-bg);
   color: var(--primary);
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--chip-border);
   border-radius: 999px;
   padding: 0.35rem 0.75rem;
   font-size: 0.84rem;
@@ -394,7 +451,7 @@ input:focus-visible {
 }
 
 .chip-btn:hover:not(:disabled) {
-  background: #dbeafe;
+  background: var(--chip-hover);
   border-color: var(--primary);
 }
 
@@ -464,7 +521,7 @@ input:focus-visible {
 }
 
 .chatbot-bubble.bot {
-  background: #f8fafc;
+  background: var(--bot-bg);
   border: 1px solid var(--border);
   border-left: 3px solid var(--primary);
   align-self: flex-start;
@@ -582,7 +639,7 @@ input:focus-visible {
 .review-bar {
   height: 28px;
   border-radius: 6px;
-  background: #dbeafe;
+  background: var(--bar-bg);
   transition: background-color 0.2s ease;
 }
 
@@ -628,14 +685,14 @@ input:focus-visible {
   padding: 0.6rem 0.85rem;
   border-radius: 8px;
   border: 1px solid var(--primary);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--primary);
   font-size: 0.9rem;
   cursor: pointer;
 }
 
 .chapter-btn.active {
-  background: #eff6ff;
+  background: var(--chip-bg);
   font-weight: 700;
 }
 
