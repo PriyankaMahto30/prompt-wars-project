@@ -64,10 +64,12 @@ test('Teach-Back refuses unfinished run and enforces max 3 attempts without alte
   assert.equal(fourth.status, 409);
 });
 
-test('Teach-Back falls back cleanly when AI fails', async () => {
+test('Teach-Back falls back cleanly when AI fails and includes custom practice check', async () => {
   const res = await evaluateTeachBack({
     buddyId: 'orla',
     text: 'The array must be sorted. Find mid = floor((low + high) / 2) and discard half.',
+    interests: ['Football'],
+    checkpoints: { mids: false, updates: true, final_index: true, count: true },
     apiKey: 'fake-key',
     fetchImpl: async () => ({ ok: false, status: 500, text: async () => 'err' }),
   });
@@ -78,6 +80,8 @@ test('Teach-Back falls back cleanly when AI fails', async () => {
   assert.equal(res.checklist.discard_half, true);
   assert.equal(res.checklist.update_bounds, false);
   assert.match(res.suggestion, /low and high/i);
+  assert.match(res.followUpQuestion, /football/i);
+  assert.match(res.practiceCheck, /floor\(\(low \+ high\) \/ 2\)/);
 });
 
 test('Review lesson visibility and gap-to-timestamp mapping', () => {

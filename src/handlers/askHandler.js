@@ -58,7 +58,12 @@ export async function handleAskRequest({
   const history = Array.isArray(body?.history)
     ? body.history.filter((h) => typeof h === 'string').slice(-6)
     : [];
+  const interests = Array.isArray(body?.interests)
+    ? body.interests.filter((i) => typeof i === 'string').slice(0, 4)
+    : [];
+  const startingEstimate =
+    typeof body?.startingEstimate === 'string' ? body.startingEstimate : 'basics';
 
-  const result = await asker({ question: text, history });
+  const result = await asker({ question: text, history, interests, startingEstimate });
   return { status: 200, body: result };
 }

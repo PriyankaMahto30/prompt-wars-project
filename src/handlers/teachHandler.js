@@ -45,7 +45,15 @@ export async function handleTeachRequest({
 
   const text = rawText.slice(0, MAX_INPUT_LENGTH);
   const buddy = BUDDIES[currentRun.buddyId] || BUDDIES.bolt;
-  const result = await evaluator({ buddyId: buddy.id, text });
+  const interests = Array.isArray(body?.interests)
+    ? body.interests.filter((i) => typeof i === 'string').slice(0, 4)
+    : [];
+  const result = await evaluator({
+    buddyId: buddy.id,
+    text,
+    interests,
+    checkpoints: currentRun.checkpoints || {},
+  });
 
   const nextRun = structuredClone(currentRun);
   nextRun.teachAttempts = attemptsUsed + 1;

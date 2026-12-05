@@ -3,6 +3,90 @@ const STORAGE_KEY = 'tdt_active_run';
 const STREAK_KEY = 'tdt_non_mastery_streak';
 const STREAK_COUNTED_KEY = 'tdt_streak_counted_run';
 const THEME_KEY = 'tdt_theme';
+const DEMO_KEY = 'tdt_seen_demo';
+
+const INTEREST_OPTIONS = ['Football', 'Music', 'Games', 'Cooking'];
+
+const PICTORIAL_STEPS = [
+  {
+    title: '1. Sorted Array',
+    cells: [
+      { label: '2', cls: '' },
+      { label: '5', cls: '' },
+      { label: '9', cls: '' },
+      { label: '14', cls: '' },
+      { label: '21', cls: '' },
+    ],
+    caption: 'Values must be sorted in ascending order.',
+  },
+  {
+    title: '2. low, mid, high',
+    cells: [
+      { label: 'L', cls: '' },
+      { label: '·', cls: '' },
+      { label: 'M', cls: 'mid' },
+      { label: '·', cls: '' },
+      { label: 'H', cls: '' },
+    ],
+    caption: 'mid = floor((low + high) / 2)',
+  },
+  {
+    title: '3. Discard Half',
+    cells: [
+      { label: '·', cls: 'dim' },
+      { label: '·', cls: 'dim' },
+      { label: 'M', cls: 'dim' },
+      { label: 'L', cls: '' },
+      { label: 'H', cls: '' },
+    ],
+    caption: 'If array[mid] < target, set low = mid + 1 (or high = mid - 1 if greater).',
+  },
+  {
+    title: '4. Target Found',
+    cells: [
+      { label: '·', cls: 'dim' },
+      { label: '·', cls: 'dim' },
+      { label: '·', cls: 'dim' },
+      { label: 'M=T', cls: 'mid' },
+      { label: '·', cls: 'dim' },
+    ],
+    caption: 'Stop immediately when array[mid] equals the target.',
+  },
+  {
+    title: '5. Absent Target',
+    cells: [
+      { label: 'H', cls: '' },
+      { label: 'L', cls: '' },
+      { label: '·', cls: 'dim' },
+      { label: '·', cls: 'dim' },
+      { label: '·', cls: 'dim' },
+    ],
+    caption: 'If low > high, the target is not in the array.',
+  },
+];
+
+const DEMO_STEPS = [
+  {
+    heading: '1. The Practice Problem',
+    body: 'On the left, you will see the sorted array and target 31, plus a pictorial walkthrough of Binary Search concepts.',
+  },
+  {
+    heading: '2. Choose Your Buddy & Preferences',
+    body: 'Pick a study buddy, optional interests (like Football or Music) to personalize examples, and a starting estimate to adapt pacing.',
+  },
+  {
+    heading: '3. 3-Turn Guided Trace',
+    body: 'Explain your trace in up to 3 turns. The tutor gives up to 2 hints without spoiling the answer, or you can click Show Solution anytime.',
+  },
+  {
+    heading: '4. AI Study Chatbot (Right Panel)',
+    body: 'Ask unlimited conceptual questions or click quick-question chips in the right-hand AI Chatbot without using your 3 trace turns.',
+  },
+  {
+    heading: '5. Teach It Back & Review',
+    body: 'After your summary, teach Binary Search back to your buddy (with optional local video and spoken follow-up) and get a custom practice check.',
+  },
+];
 
 const BUDDIES = [
   { id: 'bolt', name: 'Bolt', title: 'Bolt the robot', emoji: '🤖' },
@@ -101,12 +185,26 @@ const els = {
   chatbotSendBtn: document.getElementById('chatbot-send-btn'),
   chatbotClearBtn: document.getElementById('chatbot-clear-btn'),
   themeToggleBtn: document.getElementById('theme-toggle-btn'),
+  showDemoBtn: document.getElementById('show-demo-btn'),
+  pictorialWalkthrough: document.getElementById('pictorial-walkthrough'),
+  interestOptions: document.getElementById('interest-options'),
+  startingEstimate: document.getElementById('starting-estimate'),
+  demoModal: document.getElementById('demo-modal'),
+  demoSkipBtn: document.getElementById('demo-skip-btn'),
+  demoStepCounter: document.getElementById('demo-step-counter'),
+  demoStepHeading: document.getElementById('demo-step-heading'),
+  demoStepBody: document.getElementById('demo-step-body'),
+  demoPrevBtn: document.getElementById('demo-prev-btn'),
+  demoNextBtn: document.getElementById('demo-next-btn'),
 };
 
 let state = {
   runId: null,
   run: null,
   selectedBuddy: 'bolt',
+  interests: [],
+  startingEstimate: 'basics',
+  demoStep: 0,
   view: {
     turn: 0,
     maxTurns: 3,
@@ -150,6 +248,70 @@ let state = {
 
 function getBuddy(id) {
   return BUDDIES.find((b) => b.id === id) || BUDDIES[0];
+}
+
+function renderPictorialWalkthrough() {
+  if (!els.pictorialWalkthrough) return;
+  els.pictorialWalkthrough.replaceChildren();
+
+  for (const step of PICTORIAL_STEPS) {
+    const box = document.createElement('div');
+    box.className = 'pic-step';
+
+    const title = document.createElement('div');
+    title.className = 'pic-step-title';
+    title.textContent = step.title;
+
+    const bars = document.createElement('div');
+    bars.className = 'pic-bars';
+    for (const c of step.cells) {
+      const cell = document.createElement('span');
+      cell.className = c.cls ? `pic-cell ${c.cls}` : 'pic-cell';
+      cell.textContent = c.label;
+      bars.appendChild(cell);
+    }
+
+    const cap = document.createElement('div');
+    cap.className = 'pic-caption';
+    cap.textContent = step.caption;
+
+    box.append(title, bars, cap);
+    els.pictorialWalkthrough.appendChild(box);
+  }
+}
+
+function renderPreferences() {
+  if (els.interestOptions) {
+    els.interestOptions.replaceChildren();
+    for (const interest of INTEREST_OPTIONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = state.interests.includes(interest);
+      btn.className = active ? 'interest-chip active' : 'interest-chip';
+      btn.textContent = interest;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.addEventListener('click', () => {
+        if (state.interests.includes(interest)) {
+          state.interests = state.interests.filter((i) => i !== interest);
+        } else {
+          state.interests = [...state.interests, interest];
+        }
+        saveRunToStorage();
+        renderPreferences();
+      });
+      els.interestOptions.appendChild(btn);
+    }
+  }
+  if (els.startingEstimate) {
+    els.startingEstimate.value = state.startingEstimate;
+  }
+}
+
+function speakText(text) {
+  if (!text || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  window.speechSynthesis.speak(utter);
 }
 
 function renderPracticeArray() {
@@ -431,7 +593,12 @@ async function submitTeachBack() {
     const res = await fetch('/api/teach', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ runId: state.runId, run: state.run, text: state.teach.text }),
+      body: JSON.stringify({
+        runId: state.runId,
+        run: state.run,
+        text: state.teach.text,
+        interests: state.interests,
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -440,6 +607,9 @@ async function submitTeachBack() {
     state.run = data.run;
     state.view = data.view;
     state.teach.result = data.teachResult;
+    if (data.teachResult?.followUpQuestion) {
+      speakText(data.teachResult.followUpQuestion);
+    }
     saveRunToStorage();
   } catch (err) {
     showError(err.message);
@@ -594,11 +764,31 @@ function renderTeachBack() {
     const sugP = document.createElement('p');
     sugP.textContent = `Suggestion: ${res.suggestion}`;
 
+    fb.append(fbHeader, replyP);
+
+    if (res.followUpQuestion && 'speechSynthesis' in window) {
+      const speakBtn = document.createElement('button');
+      speakBtn.type = 'button';
+      speakBtn.className = 'btn btn-outline btn-sm';
+      speakBtn.textContent = 'Speak follow-up question';
+      speakBtn.addEventListener('click', () => speakText(res.followUpQuestion));
+      fb.appendChild(speakBtn);
+    }
+
+    fb.append(list, sugP);
+
+    if (res.practiceCheck) {
+      const checkBox = document.createElement('div');
+      checkBox.className = 'practice-check-box';
+      checkBox.textContent = `Optional custom practice check: ${res.practiceCheck}`;
+      fb.appendChild(checkBox);
+    }
+
     const footP = document.createElement('p');
     footP.className = 'teach-notice';
     footP.textContent = `This is practice feedback, not proof of mastery. Attempts left: ${res.attemptsLeft}`;
 
-    fb.append(fbHeader, replyP, list, sugP, footP);
+    fb.appendChild(footP);
     card.appendChild(fb);
   }
 
@@ -787,6 +977,7 @@ function renderControls() {
 function renderAll() {
   updateStreakIfFinished();
   renderBuddies();
+  renderPreferences();
   renderMessages();
   renderSummary();
   renderTeachBack();
@@ -828,6 +1019,8 @@ function saveRunToStorage() {
       teachResult: state.teach.result,
       qaMessages: state.qaMessages,
       questionOptions: state.questionOptions,
+      interests: state.interests,
+      startingEstimate: state.startingEstimate,
     })
   );
 }
@@ -850,7 +1043,12 @@ async function handleAskQuestion(overrideText) {
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, history }),
+      body: JSON.stringify({
+        question,
+        history,
+        interests: state.interests,
+        startingEstimate: state.startingEstimate,
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -995,6 +1193,8 @@ function restoreOpenRun() {
       Array.isArray(saved.questionOptions) && saved.questionOptions.length > 0
         ? saved.questionOptions
         : [...DEFAULT_QUESTION_OPTIONS];
+    state.interests = Array.isArray(saved.interests) ? saved.interests : [];
+    state.startingEstimate = saved.startingEstimate || 'basics';
     renderAll();
   } catch {
     localStorage.removeItem(STORAGE_KEY);
@@ -1045,6 +1245,67 @@ if (els.themeToggleBtn) {
   });
 }
 
+function renderDemoModal(open) {
+  if (!els.demoModal) return;
+  els.demoModal.classList.toggle('hidden', !open);
+  if (!open) return;
+
+  const step = DEMO_STEPS[state.demoStep] || DEMO_STEPS[0];
+  els.demoStepCounter.textContent = `Step ${state.demoStep + 1} of ${DEMO_STEPS.length}`;
+  els.demoStepHeading.textContent = step.heading;
+  els.demoStepBody.textContent = step.body;
+  els.demoPrevBtn.disabled = state.demoStep === 0;
+  els.demoNextBtn.textContent = state.demoStep === DEMO_STEPS.length - 1 ? 'Done' : 'Next';
+}
+
+function closeDemoModal() {
+  localStorage.setItem(DEMO_KEY, '1');
+  renderDemoModal(false);
+}
+
+if (els.startingEstimate) {
+  els.startingEstimate.addEventListener('change', (e) => {
+    state.startingEstimate = e.target.value;
+    saveRunToStorage();
+  });
+}
+
+if (els.showDemoBtn) {
+  els.showDemoBtn.addEventListener('click', () => {
+    state.demoStep = 0;
+    renderDemoModal(true);
+  });
+}
+
+if (els.demoSkipBtn) {
+  els.demoSkipBtn.addEventListener('click', closeDemoModal);
+}
+
+if (els.demoPrevBtn) {
+  els.demoPrevBtn.addEventListener('click', () => {
+    if (state.demoStep > 0) {
+      state.demoStep -= 1;
+      renderDemoModal(true);
+    }
+  });
+}
+
+if (els.demoNextBtn) {
+  els.demoNextBtn.addEventListener('click', () => {
+    if (state.demoStep < DEMO_STEPS.length - 1) {
+      state.demoStep += 1;
+      renderDemoModal(true);
+    } else {
+      closeDemoModal();
+    }
+  });
+}
+
 renderPracticeArray();
+renderPictorialWalkthrough();
 renderAll();
 restoreOpenRun();
+
+if (!localStorage.getItem(DEMO_KEY)) {
+  renderDemoModal(true);
+}

@@ -11,9 +11,14 @@
       <div class="header-inner">
         <h1>Teach, Don't Tell</h1>
         <p>A Binary Search tutor that helps you find the answer yourself.</p>
-        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle color theme">
-          Switch to Light Theme
-        </button>
+        <div class="header-actions">
+          <button type="button" id="show-demo-btn" class="theme-toggle-btn">
+            Show Demo
+          </button>
+          <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle color theme">
+            Switch to Light Theme
+          </button>
+        </div>
       </div>
     </header>
 
@@ -33,6 +38,11 @@
           <li>The final index of the target</li>
           <li>How many middle elements you inspected</li>
         </ul>
+
+        <details class="walkthrough-box" open>
+          <summary class="walkthrough-summary">Pictorial Concept Walkthrough</summary>
+          <div id="pictorial-walkthrough" class="pictorial-walkthrough"></div>
+        </details>
       </aside>
 
       <section class="tutor-column" aria-label="Tutoring session">
@@ -41,6 +51,23 @@
             <legend class="card-title">Choose your study buddy (you can teach them afterwards)</legend>
             <div class="buddy-options" id="buddy-options"></div>
           </fieldset>
+
+          <div class="prefs-divider"></div>
+
+          <div class="prefs-row">
+            <div>
+              <span class="prefs-label">Optional interests (personalizes examples)</span>
+              <div id="interest-options" class="interest-options" role="group" aria-label="Optional interests"></div>
+            </div>
+            <div>
+              <label for="starting-estimate" class="prefs-label">Starting estimate (adapts pacing, not a judgment)</label>
+              <select id="starting-estimate" class="estimate-select">
+                <option value="new">New to Binary Search</option>
+                <option value="basics" selected>Know the basics</option>
+                <option value="challenge">Ready for a challenge</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div class="card meters-card" aria-live="polite">
@@ -125,6 +152,22 @@
         </form>
       </aside>
     </main>
+
+    <div id="demo-modal" class="demo-modal hidden" role="dialog" aria-modal="true" aria-labelledby="demo-title">
+      <div class="card demo-card">
+        <div class="demo-header">
+          <h2 id="demo-title" class="demo-title">Welcome to Teach, Don't Tell</h2>
+          <button type="button" id="demo-skip-btn" class="btn btn-outline btn-sm">Skip</button>
+        </div>
+        <p id="demo-step-counter" class="demo-step-counter"></p>
+        <h3 id="demo-step-heading" class="demo-step-heading"></h3>
+        <p id="demo-step-body" class="demo-step-body"></p>
+        <div class="demo-footer">
+          <button type="button" id="demo-prev-btn" class="btn btn-outline">Back</button>
+          <button type="button" id="demo-next-btn" class="btn btn-primary">Next</button>
+        </div>
+      </div>
+    </div>
 
     <script type="module" src="/app.js"></script>
   </body>
