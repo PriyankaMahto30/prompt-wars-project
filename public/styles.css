@@ -53,11 +53,11 @@ body {
 }
 
 .layout {
-  max-width: 1080px;
+  max-width: 1360px;
   margin: 1.5rem auto;
   padding: 0 1rem 2.5rem;
   display: grid;
-  grid-template-columns: 330px 1fr;
+  grid-template-columns: 300px 1fr 340px;
   gap: 1.25rem;
   align-items: start;
 }
@@ -403,6 +403,94 @@ input:focus-visible {
   cursor: not-allowed;
 }
 
+.chatbot-panel {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: calc(100vh - 2rem);
+}
+
+.chatbot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.6rem;
+}
+
+.chatbot-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.chatbot-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.btn-sm {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.chatbot-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow-y: auto;
+  min-height: 200px;
+  max-height: 360px;
+  padding-right: 0.2rem;
+}
+
+.chatbot-bubble {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chatbot-bubble.user {
+  background: var(--learner-bg);
+  align-self: flex-end;
+  max-width: 90%;
+}
+
+.chatbot-bubble.bot {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  align-self: flex-start;
+  max-width: 95%;
+}
+
+.chatbot-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chatbot-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.chatbot-input:focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .teach-card,
 .review-card {
   display: flex;
@@ -551,10 +639,16 @@ input:focus-visible {
   font-weight: 700;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .layout {
     grid-template-columns: 280px 1fr;
     gap: 1rem;
+  }
+
+  .chatbot-panel {
+    grid-column: 1 / -1;
+    position: static;
+    max-height: none;
   }
 }
 
@@ -602,7 +696,8 @@ input:focus-visible {
   }
 
   .answer-card textarea,
-  .teach-textarea {
+  .teach-textarea,
+  .chatbot-input {
     font-size: 16px;
   }
 

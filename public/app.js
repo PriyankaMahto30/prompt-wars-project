@@ -88,14 +88,17 @@ const els = {
   teachBackMount: document.getElementById('teach-back-mount'),
   reviewLessonMount: document.getElementById('review-lesson-mount'),
   answerForm: document.getElementById('answer-form'),
-  quickQuestionsBox: document.getElementById('quick-questions-box'),
-  quickQuestions: document.getElementById('quick-questions'),
   answerInput: document.getElementById('answer-input'),
   submitBtn: document.getElementById('submit-btn'),
-  askBtn: document.getElementById('ask-btn'),
   showSolutionBtn: document.getElementById('show-solution-btn'),
   newRunBtn: document.getElementById('new-run-btn'),
   charCounter: document.getElementById('char-counter'),
+  chatbotLog: document.getElementById('chatbot-log'),
+  chatbotChips: document.getElementById('chatbot-chips'),
+  chatbotForm: document.getElementById('chatbot-form'),
+  chatbotInput: document.getElementById('chatbot-input'),
+  chatbotSendBtn: document.getElementById('chatbot-send-btn'),
+  chatbotClearBtn: document.getElementById('chatbot-clear-btn'),
 };
 
 let state = {
@@ -118,6 +121,7 @@ let state = {
     teachAttempts: 0,
   },
   busy: false,
+  chatbotBusy: false,
   nonMasteryStreak: Number(localStorage.getItem(STREAK_KEY) || '0'),
   qaMessages: [],
   questionOptions: [...DEFAULT_QUESTION_OPTIONS],
@@ -222,7 +226,7 @@ function formatTutorHeader(msg) {
 
 function renderMessages() {
   els.chatLog.replaceChildren();
-  const messages = [...(state.view.messages || []), ...(state.qaMessages || [])];
+  const messages = state.view.messages || [];
 
   for (const msg of messages) {
     const card = document.createElement('div');
@@ -245,20 +249,46 @@ function renderMessages() {
   }
 }
 
-function renderQuickQuestions() {
-  els.quickQuestionsBox.classList.toggle('hidden', state.view.done);
-  if (state.view.done) return;
+function renderChatbot() {
+  els.chatbotLog.replaceChildren();
 
-  els.quickQuestions.replaceChildren();
+  if (state.qaMessages.length === 0) {
+    const welcome = document.createElement('div');
+    welcome.className = 'chatbot-bubble bot';
+    welcome.textContent =
+      'Hi! I am your Binary Search AI Chatbot. Pick an option below or ask any question—I will explain step by step without using your trace turns.';
+    els.chatbotLog.appendChild(welcome);
+  } else {
+    for (const msg of state.qaMessages) {
+      const bubble = document.createElement('div');
+      bubble.className = msg.role === 'learner' ? 'chatbot-bubble user' : 'chatbot-bubble bot';
+      bubble.textContent = msg.text;
+      els.chatbotLog.appendChild(bubble);
+    }
+  }
+
+  if (state.chatbotBusy) {
+    const typing = document.createElement('div');
+    typing.className = 'chatbot-bubble bot';
+    typing.textContent = 'Thinking...';
+    els.chatbotLog.appendChild(typing);
+  }
+
+  els.chatbotLog.scrollTop = els.chatbotLog.scrollHeight;
+
+  els.chatbotChips.replaceChildren();
   for (const qText of state.questionOptions) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'chip-btn';
     btn.textContent = qText;
-    btn.disabled = state.busy;
+    btn.disabled = state.chatbotBusy;
     btn.addEventListener('click', () => handleAskQuestion(qText));
-    els.quickQuestions.appendChild(btn);
+    els.chatbotChips.appendChild(btn);
   }
+
+  els.chatbotInput.disabled = state.chatbotBusy;
+  els.chatbotSendBtn.disabled = state.chatbotBusy;
 }
 
 function renderSummary() {
@@ -742,13 +772,11 @@ function renderControls() {
   const inputDisabled = state.busy || done;
   els.answerInput.disabled = inputDisabled;
   els.submitBtn.disabled = inputDisabled;
-  els.askBtn.disabled = inputDisabled;
   els.showSolutionBtn.disabled = inputDisabled;
 
   els.submitBtn.classList.toggle('hidden', done);
-  els.askBtn.classList.toggle('hidden', done);
   els.showSolutionBtn.classList.toggle('hidden', done);
-  els.newRunBtn.classList.toggle('hidden', !state.runId && state.qaMessages.length === 0);
+  els.newRunBtn.classList.toggle('hidden', !state.runId);
   els.answerInput.parentElement.querySelector('label').classList.toggle('hidden', done);
   els.answerInput.classList.toggle('hidden', done);
   els.charCounter.classList.toggle('hidden', done);
@@ -761,7 +789,7 @@ function renderAll() {
   renderSummary();
   renderTeachBack();
   renderReviewLesson();
-  renderQuickQuestions();
+  renderChatbot();
   renderControls();
 }
 
@@ -803,16 +831,15 @@ function saveRunToStorage() {
 }
 
 async function handleAskQuestion(overrideText) {
-  if (state.busy || state.view.done) return;
-  const question = typeof overrideText === 'string' ? overrideText : els.answerInput.value;
-  if (!question.trim()) {
-    showError('Select a question option or type a question first.');
-    return;
-  }
+  if (state.chatbotBusy) return;
+  const question = typeof overrideText === 'string' ? overrideText : els.chatbotInput.value;
+  if (!question.trim()) return;
 
-  showError('');
-  state.busy = true;
-  renderAll();
+  state.chatbotBusy = true;
+  if (typeof overrideText !== 'string') {
+    els.chatbotInput.value = '';
+  }
+  renderChatbot();
 
   try {
     const history = state.qaMessages
@@ -834,16 +861,16 @@ async function handleAskQuestion(overrideText) {
     if (Array.isArray(data.followUpOptions) && data.followUpOptions.length > 0) {
       state.questionOptions = data.followUpOptions;
     }
-    if (typeof overrideText !== 'string') {
-      els.answerInput.value = '';
-      els.charCounter.textContent = '0 / 1500';
-    }
     saveRunToStorage();
   } catch (err) {
-    showError(err.message);
+    state.qaMessages.push({
+      role: 'tutor',
+      kind: 'qa_answer',
+      text: err.message || 'Sorry, could not answer right now.',
+    });
   } finally {
-    state.busy = false;
-    renderAll();
+    state.chatbotBusy = false;
+    renderChatbot();
   }
 }
 
@@ -984,9 +1011,20 @@ els.answerInput.addEventListener('keydown', (event) => {
 });
 
 els.answerForm.addEventListener('submit', handleSubmit);
-els.askBtn.addEventListener('click', () => handleAskQuestion());
 els.showSolutionBtn.addEventListener('click', handleShowSolution);
 els.newRunBtn.addEventListener('click', handleNewRun);
+
+els.chatbotForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  handleAskQuestion();
+});
+
+els.chatbotClearBtn.addEventListener('click', () => {
+  state.qaMessages = [];
+  state.questionOptions = [...DEFAULT_QUESTION_OPTIONS];
+  saveRunToStorage();
+  renderChatbot();
+});
 
 renderPracticeArray();
 renderAll();

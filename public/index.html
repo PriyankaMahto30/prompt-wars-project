@@ -73,23 +73,17 @@
         <section id="review-lesson-mount" class="hidden" aria-label="Review lesson"></section>
 
         <form id="answer-form" class="card answer-card">
-          <div id="quick-questions-box" class="quick-questions-box">
-            <span class="quick-questions-label">Ask a question step-by-step (doesn't use a turn)</span>
-            <div id="quick-questions" class="quick-questions" role="group" aria-label="Quick question options"></div>
-          </div>
-
-          <label for="answer-input" class="card-title">Your answer or question</label>
+          <label for="answer-input" class="card-title">Your trace explanation</label>
           <textarea
             id="answer-input"
             name="answer"
             rows="5"
             maxlength="1500"
-            placeholder="Explain your trace in words or as a table, or type a question and click Ask Question"
+            placeholder="Explain your trace in words or as a table"
           ></textarea>
           <div class="form-footer">
             <div class="button-group">
               <button type="submit" id="submit-btn" class="btn btn-primary">Submit Trace</button>
-              <button type="button" id="ask-btn" class="btn btn-outline">Ask Question</button>
               <button type="button" id="show-solution-btn" class="btn btn-outline">
                 Show Solution
               </button>
@@ -101,6 +95,32 @@
           </div>
         </form>
       </section>
+
+      <aside class="card chatbot-panel" aria-label="AI Study Chatbot">
+        <div class="chatbot-header">
+          <div>
+            <h2 class="chatbot-title">AI Study Chatbot</h2>
+            <p class="chatbot-subtitle">Ask unlimited questions anytime</p>
+          </div>
+          <button type="button" id="chatbot-clear-btn" class="btn btn-outline btn-sm">Clear</button>
+        </div>
+
+        <div id="chatbot-log" class="chatbot-log" aria-live="polite"></div>
+
+        <div id="chatbot-chips" class="quick-questions" role="group" aria-label="Suggested questions"></div>
+
+        <form id="chatbot-form" class="chatbot-form">
+          <input
+            type="text"
+            id="chatbot-input"
+            class="chatbot-input"
+            maxlength="1500"
+            placeholder="Ask anything about Binary Search..."
+            aria-label="Ask the AI chatbot"
+          />
+          <button type="submit" id="chatbot-send-btn" class="btn btn-primary">Send</button>
+        </form>
+      </aside>
     </main>
 
     <script type="module" src="/app.js"></script>
