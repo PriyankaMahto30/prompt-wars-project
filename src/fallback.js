@@ -23,6 +23,37 @@ export function getSafetyHint(hintLevel, previousHints = []) {
 }
 
 /**
+ * Answer conceptual Binary Search questions using only Concept Card facts,
+ * without revealing the practice problem's unmentioned trace numbers.
+ */
+function answerConceptualQuestion(latestMessage) {
+  const q = (latestMessage || '').toLowerCase().trim();
+  const looksLikeQuestion =
+    q.includes('?') || /^(what|how|why|when|which|explain|can you)\b/i.test(q);
+  if (!looksLikeQuestion) return null;
+
+  if (/\b(mid|middle|floor|formula|calculate|index)\b/.test(q)) {
+    return 'To find the middle index, use mid = floor((low + high) / 2) — add low and high, divide by 2, and round down. Using low = 0 and high = 8, what first mid index do you get?';
+  }
+  if (/\b(low|high|update|change|move|shift|smaller|greater|discard|half)\b/.test(q)) {
+    return 'Compare array[mid] with the target: if array[mid] is smaller than the target, set low = mid + 1; if array[mid] is greater, set high = mid - 1. Each step discards about half the range. Try applying that to our array!';
+  }
+  if (/\b(sort|sorted|ascending|order)\b/.test(q)) {
+    return 'Binary Search requires an ascending sorted array of distinct elements so that comparing array[mid] with the target tells you which half can be safely discarded. Now try tracing 31 from low = 0 and high = 8.';
+  }
+  if (/\b(stop|end|absent|not found|not present|loop|while)\b/.test(q)) {
+    return 'The search repeats while low <= high. It stops when array[mid] equals the target (found), or if low > high (target is absent). Now try tracing 31 step by step!';
+  }
+  if (/\b(complexity|time|space|big o|o\()\b/.test(q)) {
+    return 'Binary Search runs in O(log n) time because each iteration halves the range, and uses O(1) iterative auxiliary space. Ready to trace 31 in the array?';
+  }
+  if (/\b(binary search|how does it work|what is it)\b/.test(q)) {
+    return 'Binary Search starts with low = 0 and high = last index, computes mid = floor((low + high) / 2), and compares array[mid] with the target: if equal, found; if smaller, low = mid + 1; if greater, high = mid - 1. Try tracing 31!';
+  }
+  return null;
+}
+
+/**
  * Evaluate learner history using deterministic keyword/number rules
  * when the AI provider is unavailable.
  * @param {string[]} learnerHistory
@@ -30,6 +61,7 @@ export function getSafetyHint(hintLevel, previousHints = []) {
  */
 export function evaluateWithFallback(learnerHistory, hintLevel = 1) {
   const combined = learnerHistory.join(' ').toLowerCase();
+  const latest = learnerHistory[learnerHistory.length - 1] || '';
 
   const hasMids =
     (/\b4\b/.test(combined) && /\b23\b/.test(combined)) &&
@@ -58,12 +90,18 @@ export function evaluateWithFallback(learnerHistory, hintLevel = 1) {
   const allMet = hasMids && hasUpdates && hasFinalIndex && hasCount;
   const anyMet = hasMids || hasUpdates || hasFinalIndex || hasCount;
 
+  const questionAnswer = !allMet ? answerConceptualQuestion(latest) : null;
+
   let classification = 'incorrect';
   if (allMet) {
     classification = 'correct';
   } else if (anyMet) {
     classification = 'partial';
-  } else if (learnerHistory.length === 1 && combined.trim().split(/\s+/).length <= 4) {
+  } else if (
+    !questionAnswer &&
+    learnerHistory.length === 1 &&
+    combined.trim().split(/\s+/).length <= 4
+  ) {
     classification = 'needs_clarification';
   }
 
@@ -71,7 +109,7 @@ export function evaluateWithFallback(learnerHistory, hintLevel = 1) {
     classification,
     checkpoints,
     misconception: allMet ? '' : 'Missing or incomplete Binary Search trace details.',
-    hint: getSafetyHint(hintLevel),
+    hint: questionAnswer || getSafetyHint(hintLevel),
     next_step: 'Retrace the search step by step.',
     fallback: true,
   };

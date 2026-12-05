@@ -220,6 +220,10 @@ function renderMessages() {
     card.append(header, body);
     els.chatLog.appendChild(card);
   }
+
+  if (messages.length > 0 && els.chatLog.lastElementChild) {
+    els.chatLog.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 }
 
 function renderSummary() {
@@ -879,6 +883,13 @@ function restoreOpenRun() {
 
 els.answerInput.addEventListener('input', () => {
   els.charCounter.textContent = `${els.answerInput.value.length} / 1500`;
+});
+
+els.answerInput.addEventListener('keydown', (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault();
+    els.answerForm.requestSubmit();
+  }
 });
 
 els.answerForm.addEventListener('submit', handleSubmit);

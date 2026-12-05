@@ -511,20 +511,68 @@ input:focus-visible {
   font-weight: 700;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 280px 1fr;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 780px) {
   .layout {
     grid-template-columns: 1fr;
+    margin-top: 1rem;
+    padding: 0 0.75rem 2rem;
   }
 
   .array-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+  }
+
+  .buddy-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 0.6rem;
+  }
+
+  .buddy-option {
+    min-height: 40px;
   }
 
   .chat-msg.learner {
-    margin-left: 0.75rem;
+    margin-left: 0.5rem;
   }
 
   .chat-msg.tutor {
-    margin-right: 0.75rem;
+    margin-right: 0.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header {
+    padding: 1.15rem 0.75rem;
+  }
+
+  .site-header h1 {
+    font-size: 1.3rem;
+  }
+
+  .card {
+    padding: 0.9rem;
+  }
+
+  .answer-card textarea,
+  .teach-textarea {
+    font-size: 16px;
+  }
+
+  .btn {
+    min-height: 44px;
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .button-group {
+    width: 100%;
   }
 }

@@ -177,3 +177,25 @@ test('provider failure falls back cleanly', async () => {
   assert.equal(res.fallbackUsed, true);
   assert.ok(res.hintText.length > 0);
 });
+
+test('conceptual questions are answered from the Concept Card in fallback mode', async () => {
+  const midQ = await evaluateTutorTurn({
+    learnerHistory: ['how do I calculate mid?'],
+    turn: 1,
+    hintsUsed: 0,
+    previousHints: [],
+    apiKey: 'fake-key',
+    fetchImpl: mockGeminiResponse({ error: 'offline' }, 500),
+  });
+  assert.match(midQ.hintText, /floor\(\(low \+ high\) \/ 2\)/);
+
+  const sortQ = await evaluateTutorTurn({
+    learnerHistory: ['why must the array be sorted?'],
+    turn: 1,
+    hintsUsed: 0,
+    previousHints: [],
+    apiKey: 'fake-key',
+    fetchImpl: mockGeminiResponse({ error: 'offline' }, 500),
+  });
+  assert.match(sortQ.hintText, /ascending sorted array/i);
+});

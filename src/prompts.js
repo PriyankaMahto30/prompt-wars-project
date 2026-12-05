@@ -79,6 +79,7 @@ CLASSIFICATION RULES:
 - "solution_request": Plain request to see the answer/solution.
 
 HINT RULES:
+- If the learner asks a conceptual question about Binary Search (e.g. how mid is calculated, how low/high update, why the array must be sorted, when the loop stops, or time/space complexity), answer their question directly and clearly using ONLY the Concept Card, then invite them to apply it to the practice problem.
 - Hint level 1 (when hintsUsed == 0): Guide the learner to calculate the first middle index using low=0, high=8 and compare its value with target 31.
 - Hint level 2 (when hintsUsed == 1): Help narrow the remaining range without revealing the final index or remaining mid values.
 - NEVER repeat a hint from "previousHints".
