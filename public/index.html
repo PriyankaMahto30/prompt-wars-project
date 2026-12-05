@@ -23,21 +23,28 @@
     </header>
 
     <main class="layout">
-      <aside class="practice-panel card" aria-labelledby="practice-heading">
-        <h2 id="practice-heading" class="practice-title">
-          Find <span class="target-badge">31</span> using Binary Search
-        </h2>
+      <aside class="options-panel card" aria-label="Learning options and walkthrough">
+        <fieldset id="buddy-fieldset" class="buddy-fieldset">
+          <legend class="card-title">Choose your study buddy (teach them afterwards)</legend>
+          <div class="buddy-options" id="buddy-options"></div>
+        </fieldset>
 
-        <div id="array-grid" class="array-grid" role="list" aria-label="Sorted array elements"></div>
+        <div class="prefs-divider"></div>
 
-        <h3 class="checklist-heading">Your explanation should include</h3>
-        <ul class="requirements-list">
-          <li>The initial <code>low</code> and <code>high</code></li>
-          <li>Each <code>mid</code> index and its value</li>
-          <li>How <code>low</code> or <code>high</code> changes</li>
-          <li>The final index of the target</li>
-          <li>How many middle elements you inspected</li>
-        </ul>
+        <div class="prefs-stack">
+          <div>
+            <span class="prefs-label">Optional interests (personalizes examples)</span>
+            <div id="interest-options" class="interest-options" role="group" aria-label="Optional interests"></div>
+          </div>
+          <div>
+            <label for="starting-estimate" class="prefs-label">Starting estimate (adapts pacing, not a judgment)</label>
+            <select id="starting-estimate" class="estimate-select">
+              <option value="new">New to Binary Search</option>
+              <option value="basics" selected>Know the basics</option>
+              <option value="challenge">Ready for a challenge</option>
+            </select>
+          </div>
+        </div>
 
         <details class="walkthrough-box" open>
           <summary class="walkthrough-summary">Pictorial Concept Walkthrough</summary>
@@ -46,28 +53,21 @@
       </aside>
 
       <section class="tutor-column" aria-label="Tutoring session">
-        <div class="card buddy-card">
-          <fieldset id="buddy-fieldset" class="buddy-fieldset">
-            <legend class="card-title">Choose your study buddy (you can teach them afterwards)</legend>
-            <div class="buddy-options" id="buddy-options"></div>
-          </fieldset>
+        <div class="practice-panel card" aria-labelledby="practice-heading">
+          <h2 id="practice-heading" class="practice-title">
+            Find <span class="target-badge">31</span> using Binary Search
+          </h2>
 
-          <div class="prefs-divider"></div>
+          <div id="array-grid" class="array-grid" role="list" aria-label="Sorted array elements"></div>
 
-          <div class="prefs-row">
-            <div>
-              <span class="prefs-label">Optional interests (personalizes examples)</span>
-              <div id="interest-options" class="interest-options" role="group" aria-label="Optional interests"></div>
-            </div>
-            <div>
-              <label for="starting-estimate" class="prefs-label">Starting estimate (adapts pacing, not a judgment)</label>
-              <select id="starting-estimate" class="estimate-select">
-                <option value="new">New to Binary Search</option>
-                <option value="basics" selected>Know the basics</option>
-                <option value="challenge">Ready for a challenge</option>
-              </select>
-            </div>
-          </div>
+          <h3 class="checklist-heading">Your explanation should include</h3>
+          <ul class="requirements-list">
+            <li>The initial <code>low</code> and <code>high</code></li>
+            <li>Each <code>mid</code> index and its value</li>
+            <li>How <code>low</code> or <code>high</code> changes</li>
+            <li>The final index of the target</li>
+            <li>How many middle elements you inspected</li>
+          </ul>
         </div>
 
         <div class="card meters-card" aria-live="polite">
