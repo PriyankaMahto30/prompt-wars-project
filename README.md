@@ -11,11 +11,11 @@ Teach, Don't Tell is an AI tutor that guides learners to trace Binary Search the
 
 ## Stack
 
-- **Frontend:** Plain HTML, CSS, and ES Modules (`public/index.html`, `public/styles.css`, `public/app.js`) with a default Black & White high-contrast theme (and Light theme toggle)
-- **Backend:** Stateless Node 20+ serverless functions for Vercel (`api/tutor.js`, `api/teach.js`, `api/ask.js`) and a zero-dependency local dev server (`server.js`)
-- **Persistence:** Browser `localStorage` (no database required; raw learner trace text is erased when a run ends)
-- **AI:** Gemini REST API with structured JSON schema output (`src/aiClient.js`, `src/qaClient.js`, `src/teachBack.js`), defaulting to `gemini-3.5-flash-lite` via `GEMINI_MODEL`
-- **Tests:** `node:test` (`tests/flow.test.js`, `tests/ai.test.js`, `tests/api.test.js`, `tests/teachAndReview.test.js`, `tests/ask.test.js`)
+- **Frontend:** Plain HTML, CSS, and ES Modules
+- **Backend:** Stateless Node 20+ serverless functions for Vercel and a zero-dependency local dev server
+- **Persistence:** Browser `localStorage`
+- **AI:** Gemini REST API with structured JSON schema output
+- **Tests:** `node:test`
 
 ## Setup
 
