@@ -1,12 +1,65 @@
 const PRACTICE_ARRAY = [3, 8, 12, 17, 23, 31, 38, 42, 56];
 const STORAGE_KEY = 'tdt_run_id';
+const STREAK_KEY = 'tdt_non_mastery_streak';
+const STREAK_COUNTED_KEY = 'tdt_streak_counted_run';
 
 const BUDDIES = [
-  { id: 'bolt', name: 'Bolt', emoji: '🤖' },
-  { id: 'fern', name: 'Fern', emoji: '🦊' },
-  { id: 'pip', name: 'Pip', emoji: '🐧' },
-  { id: 'byte', name: 'Byte', emoji: '🎮' },
-  { id: 'orla', name: 'Orla', emoji: '🦉✨' },
+  { id: 'bolt', name: 'Bolt', title: 'Bolt the robot', emoji: '🤖' },
+  { id: 'fern', name: 'Fern', title: 'Fern the fox', emoji: '🦊' },
+  { id: 'pip', name: 'Pip', title: 'Pip the penguin', emoji: '🐧' },
+  { id: 'byte', name: 'Byte', title: 'Byte the arcade buddy', emoji: '🎮' },
+  { id: 'orla', name: 'Orla', title: 'Orla the wizard owl', emoji: '🦉✨' },
+];
+
+const TEACH_CHECKLIST_LABELS = [
+  ['sorted', 'Why the array must be sorted'],
+  ['mid_formula', 'How the middle index is calculated'],
+  ['discard_half', 'Why one half can be discarded'],
+  ['update_bounds', 'How low and high are updated'],
+  ['stop_condition', 'When the search stops'],
+];
+
+const REVIEW_CHAPTERS = [
+  {
+    timestamp: '0:00',
+    seconds: 0,
+    title: 'Why the array must be sorted',
+    caption:
+      'Binary Search works on a collection sorted in ascending order. Instead of checking every element, it keeps halving the search range.',
+    activeBars: [0, 1, 2, 3, 4, 5, 6],
+  },
+  {
+    timestamp: '0:12',
+    seconds: 12,
+    title: 'Finding the middle',
+    caption:
+      'Start with low at the first index and high at the last index. Then mid = floor((low + high) / 2).',
+    activeBars: [0, 3, 6],
+  },
+  {
+    timestamp: '0:24',
+    seconds: 24,
+    title: 'Comparing and discarding',
+    caption:
+      'Compare array[mid] with the target. If equal, you have found it. Otherwise one half can be discarded.',
+    activeBars: [3, 4, 5, 6],
+  },
+  {
+    timestamp: '0:36',
+    seconds: 36,
+    title: 'Updating low and high',
+    caption:
+      'Middle smaller than the target: low = mid + 1. Middle greater than the target: high = mid - 1.',
+    activeBars: [4, 5],
+  },
+  {
+    timestamp: '0:48',
+    seconds: 48,
+    title: 'When the search stops',
+    caption:
+      'Repeat while low <= high. Stop when the target is found. If low becomes greater than high, it is not present.',
+    activeBars: [4],
+  },
 ];
 
 const els = {
@@ -23,6 +76,8 @@ const els = {
   summaryReason: document.getElementById('summary-reason'),
   summaryCheckpoints: document.getElementById('summary-checkpoints'),
   summaryNextStep: document.getElementById('summary-next-step'),
+  teachBackMount: document.getElementById('teach-back-mount'),
+  reviewLessonMount: document.getElementById('review-lesson-mount'),
   answerForm: document.getElementById('answer-form'),
   answerInput: document.getElementById('answer-input'),
   submitBtn: document.getElementById('submit-btn'),
@@ -40,15 +95,41 @@ let state = {
     hintsUsed: 0,
     maxHints: 2,
     done: false,
+    solutionRevealed: false,
     label: null,
     buddyId: 'bolt',
+    checkpoints: {},
     messages: [],
     summary: null,
     solution: null,
     teachAttempts: 0,
   },
   busy: false,
+  nonMasteryStreak: Number(localStorage.getItem(STREAK_KEY) || '0'),
+  teach: {
+    text: '',
+    result: null,
+    busy: false,
+    recording: false,
+    mediaRecorder: null,
+    stream: null,
+    recordTimer: null,
+    videoUrl: null,
+    dictating: false,
+    recognition: null,
+  },
+  review: {
+    initializedForRun: null,
+    seconds: 0,
+    playing: false,
+    timerId: null,
+    suggestedChapter: REVIEW_CHAPTERS[0],
+  },
 };
+
+function getBuddy(id) {
+  return BUDDIES.find((b) => b.id === id) || BUDDIES[0];
+}
 
 function renderPracticeArray() {
   els.arrayGrid.replaceChildren();
@@ -162,6 +243,452 @@ function renderSummary() {
   els.summaryNextStep.textContent = `Next step: ${summary.nextStep}`;
 }
 
+function stopVideoStream() {
+  if (state.teach.recordTimer) {
+    clearTimeout(state.teach.recordTimer);
+    state.teach.recordTimer = null;
+  }
+  if (state.teach.stream) {
+    state.teach.stream.getTracks().forEach((t) => t.stop());
+    state.teach.stream = null;
+  }
+  state.teach.recording = false;
+  state.teach.mediaRecorder = null;
+}
+
+function clearTeachVideo() {
+  stopVideoStream();
+  if (state.teach.videoUrl) {
+    URL.revokeObjectURL(state.teach.videoUrl);
+    state.teach.videoUrl = null;
+  }
+}
+
+async function toggleVideoRecording() {
+  if (state.teach.recording && state.teach.mediaRecorder) {
+    state.teach.mediaRecorder.stop();
+    stopVideoStream();
+    renderTeachBack();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showError('Video recording is not supported in this browser. You can still type your explanation.');
+    return;
+  }
+
+  try {
+    clearTeachVideo();
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    state.teach.stream = stream;
+    const chunks = [];
+    const recorder = new MediaRecorder(stream);
+    state.teach.mediaRecorder = recorder;
+    state.teach.recording = true;
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+      state.teach.videoUrl = URL.createObjectURL(blob);
+      stopVideoStream();
+      renderTeachBack();
+    };
+
+    recorder.start();
+    state.teach.recordTimer = setTimeout(() => {
+      if (state.teach.recording && recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+    }, 60000);
+
+    renderTeachBack();
+  } catch {
+    stopVideoStream();
+    showError('Could not access camera/microphone. You can still type your explanation below.');
+  }
+}
+
+function toggleDictation() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return;
+
+  if (state.teach.dictating && state.teach.recognition) {
+    state.teach.recognition.stop();
+    state.teach.dictating = false;
+    renderTeachBack();
+    return;
+  }
+
+  const rec = new SpeechRec();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  rec.continuous = true;
+  state.teach.recognition = rec;
+  state.teach.dictating = true;
+
+  rec.onresult = (event) => {
+    let added = '';
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      if (event.results[i].isFinal) {
+        added += `${event.results[i][0].transcript} `;
+      }
+    }
+    if (added) {
+      state.teach.text = `${state.teach.text} ${added}`.trim();
+      const box = document.getElementById('teach-text-input');
+      if (box) box.value = state.teach.text;
+    }
+  };
+  rec.onend = () => {
+    state.teach.dictating = false;
+    renderTeachBack();
+  };
+  rec.start();
+  renderTeachBack();
+}
+
+async function submitTeachBack() {
+  if (state.teach.busy || !state.runId) return;
+  showError('');
+  state.teach.busy = true;
+  renderTeachBack();
+
+  try {
+    const res = await fetch('/api/teach', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ runId: state.runId, text: state.teach.text }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Teach-Back failed (${res.status})`);
+    }
+    state.view = data.view;
+    state.teach.result = data.teachResult;
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    state.teach.busy = false;
+    renderTeachBack();
+  }
+}
+
+function renderTeachBack() {
+  if (!state.view.done) {
+    els.teachBackMount.classList.add('hidden');
+    els.teachBackMount.replaceChildren();
+    return;
+  }
+
+  els.teachBackMount.classList.remove('hidden');
+  const buddy = getBuddy(state.view.buddyId || state.selectedBuddy);
+  const attemptsLeft = Math.max(0, 3 - (state.view.teachAttempts || 0));
+
+  const card = document.createElement('div');
+  card.className = 'card teach-card';
+
+  const header = document.createElement('div');
+  header.className = 'teach-header';
+  const emoji = document.createElement('span');
+  emoji.className = 'teach-emoji';
+  emoji.textContent = buddy.emoji;
+  const title = document.createElement('h2');
+  title.className = 'teach-title';
+  title.textContent = `Teach it to ${buddy.name}`;
+  header.append(emoji, title);
+
+  const notice = document.createElement('p');
+  notice.className = 'teach-notice';
+  notice.textContent =
+    'Explain in up to 60 seconds how Binary Search works. Your video stays on this device and is never uploaded. Only the text below is sent to the AI. Please do not say personal details.';
+
+  const videoEl = document.createElement('video');
+  videoEl.className = 'teach-video';
+  videoEl.controls = true;
+  if (state.teach.recording && state.teach.stream) {
+    videoEl.srcObject = state.teach.stream;
+    videoEl.muted = true;
+    videoEl.autoplay = true;
+  } else if (state.teach.videoUrl) {
+    videoEl.src = state.teach.videoUrl;
+  } else {
+    videoEl.classList.add('hidden');
+  }
+
+  const videoControls = document.createElement('div');
+  videoControls.className = 'teach-video-controls';
+
+  const recBtn = document.createElement('button');
+  recBtn.type = 'button';
+  recBtn.className = 'btn btn-primary';
+  recBtn.textContent = state.teach.recording ? 'Stop recording' : 'Record video';
+  recBtn.addEventListener('click', toggleVideoRecording);
+  videoControls.appendChild(recBtn);
+
+  if (state.teach.videoUrl) {
+    const saveLink = document.createElement('a');
+    saveLink.className = 'link-btn';
+    saveLink.href = state.teach.videoUrl;
+    saveLink.download = 'binary-search-teach-back.webm';
+    saveLink.textContent = 'Save to my device';
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'btn btn-outline';
+    delBtn.textContent = 'Delete video';
+    delBtn.addEventListener('click', () => {
+      clearTeachVideo();
+      renderTeachBack();
+    });
+    videoControls.append(saveLink, delBtn);
+  }
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SpeechRec) {
+    const dictBtn = document.createElement('button');
+    dictBtn.type = 'button';
+    dictBtn.className = 'btn btn-outline';
+    dictBtn.textContent = state.teach.dictating ? 'Stop dictation' : 'Dictate';
+    dictBtn.addEventListener('click', toggleDictation);
+    videoControls.appendChild(dictBtn);
+  }
+
+  card.append(header, notice, videoEl, videoControls);
+
+  if (SpeechRec) {
+    const dictNotice = document.createElement('p');
+    dictNotice.className = 'dictation-notice';
+    dictNotice.textContent =
+      "Browser dictation is optional and may use your browser vendor's speech service.";
+    card.appendChild(dictNotice);
+  }
+
+  const label = document.createElement('label');
+  label.htmlFor = 'teach-text-input';
+  label.className = 'card-title';
+  label.textContent = 'What you explained (type it, or correct the dictation)';
+
+  const textarea = document.createElement('textarea');
+  textarea.id = 'teach-text-input';
+  textarea.className = 'teach-textarea';
+  textarea.rows = 4;
+  textarea.maxLength = 1500;
+  textarea.value = state.teach.text;
+  textarea.placeholder = 'Explain why the array must be sorted, how mid is calculated, and how the search stops...';
+  textarea.addEventListener('input', (e) => {
+    state.teach.text = e.target.value;
+  });
+
+  const submitRow = document.createElement('div');
+  submitRow.className = 'button-group';
+  const teachBtn = document.createElement('button');
+  teachBtn.type = 'button';
+  teachBtn.className = 'btn btn-primary';
+  teachBtn.textContent = state.teach.busy ? 'Sending...' : `Teach ${buddy.name}`;
+  teachBtn.disabled = state.teach.busy || attemptsLeft <= 0;
+  teachBtn.addEventListener('click', submitTeachBack);
+  submitRow.appendChild(teachBtn);
+
+  card.append(label, textarea, submitRow);
+
+  if (state.teach.result) {
+    const res = state.teach.result;
+    const fb = document.createElement('div');
+    fb.className = 'teach-feedback';
+
+    const fbHeader = document.createElement('strong');
+    fbHeader.textContent = res.fallback
+      ? `${res.buddy.title} (fallback mode: AI unavailable)`
+      : res.buddy.title;
+
+    const replyP = document.createElement('p');
+    replyP.textContent = res.followUpQuestion
+      ? `${res.reply} ${res.followUpQuestion}`
+      : res.reply;
+
+    const list = document.createElement('ul');
+    list.className = 'teach-checklist';
+    for (const [key, itemLabel] of TEACH_CHECKLIST_LABELS) {
+      const li = document.createElement('li');
+      const covered = Boolean(res.checklist?.[key]);
+      li.textContent = `${covered ? '✓ Covered' : '○ Not yet'}: ${itemLabel}`;
+      list.appendChild(li);
+    }
+
+    const sugP = document.createElement('p');
+    sugP.textContent = `Suggestion: ${res.suggestion}`;
+
+    const footP = document.createElement('p');
+    footP.className = 'teach-notice';
+    footP.textContent = `This is practice feedback, not proof of mastery. Attempts left: ${res.attemptsLeft}`;
+
+    fb.append(fbHeader, replyP, list, sugP, footP);
+    card.appendChild(fb);
+  }
+
+  els.teachBackMount.replaceChildren(card);
+}
+
+function getSuggestedChapter(checkpoints = {}) {
+  if (!checkpoints.mids) return REVIEW_CHAPTERS[1];
+  if (!checkpoints.updates) return REVIEW_CHAPTERS[3];
+  if (!checkpoints.final_index || !checkpoints.count) return REVIEW_CHAPTERS[4];
+  return REVIEW_CHAPTERS[0];
+}
+
+function getChapterForSeconds(sec) {
+  let current = REVIEW_CHAPTERS[0];
+  for (const ch of REVIEW_CHAPTERS) {
+    if (sec >= ch.seconds) current = ch;
+  }
+  return current;
+}
+
+function formatSeconds(sec) {
+  const s = Math.max(0, Math.min(60, Math.floor(sec)));
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${mins}:${rem < 10 ? '0' : ''}${rem}`;
+}
+
+function stopReviewPlayback() {
+  if (state.review.timerId) {
+    clearInterval(state.review.timerId);
+    state.review.timerId = null;
+  }
+  state.review.playing = false;
+}
+
+function toggleReviewPlay() {
+  if (state.review.playing) {
+    stopReviewPlayback();
+    renderReviewLesson();
+    return;
+  }
+
+  state.review.playing = true;
+  state.review.timerId = setInterval(() => {
+    if (state.review.seconds >= 60) {
+      stopReviewPlayback();
+    } else {
+      state.review.seconds += 1;
+    }
+    renderReviewLesson();
+  }, 1000);
+  renderReviewLesson();
+}
+
+function renderReviewLesson() {
+  const shouldOffer =
+    state.view.done &&
+    (Boolean(state.view.solutionRevealed) || state.nonMasteryStreak >= 2);
+
+  if (!shouldOffer) {
+    stopReviewPlayback();
+    els.reviewLessonMount.classList.add('hidden');
+    els.reviewLessonMount.replaceChildren();
+    return;
+  }
+
+  if (state.review.initializedForRun !== state.runId) {
+    state.review.initializedForRun = state.runId;
+    const suggested = getSuggestedChapter(state.view.checkpoints);
+    state.review.suggestedChapter = suggested;
+    state.review.seconds = suggested.seconds;
+    stopReviewPlayback();
+  }
+
+  els.reviewLessonMount.classList.remove('hidden');
+  const currentChapter = getChapterForSeconds(state.review.seconds);
+
+  const card = document.createElement('div');
+  card.className = 'card review-card';
+
+  const title = document.createElement('h2');
+  title.className = 'review-title';
+  title.textContent = 'Review lesson (1 minute)';
+
+  const sug = document.createElement('p');
+  sug.className = 'review-suggestion';
+  const sugCh = state.review.suggestedChapter;
+  sug.textContent = `Still unsure? Suggested starting point: ${sugCh.timestamp}, "${sugCh.title}".`;
+
+  const bars = document.createElement('div');
+  bars.className = 'review-bars';
+  for (let i = 0; i < 7; i += 1) {
+    const bar = document.createElement('div');
+    bar.className = currentChapter.activeBars.includes(i) ? 'review-bar active' : 'review-bar';
+    bars.appendChild(bar);
+  }
+
+  const chTitle = document.createElement('h3');
+  chTitle.className = 'review-chapter-title';
+  chTitle.textContent = currentChapter.title;
+
+  const caption = document.createElement('p');
+  caption.className = 'review-caption';
+  caption.textContent = currentChapter.caption;
+
+  const controls = document.createElement('div');
+  controls.className = 'review-player-controls';
+
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'btn btn-primary';
+  playBtn.textContent = state.review.playing ? 'Pause' : 'Play';
+  playBtn.addEventListener('click', toggleReviewPlay);
+
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'review-time';
+  timeSpan.textContent = `${formatSeconds(state.review.seconds)} / 1:00`;
+
+  controls.append(playBtn, timeSpan);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = '60';
+  slider.value = String(state.review.seconds);
+  slider.className = 'review-slider';
+  slider.setAttribute('aria-label', 'Review lesson timeline');
+  slider.addEventListener('input', (e) => {
+    state.review.seconds = Number(e.target.value);
+    renderReviewLesson();
+  });
+
+  const chaptersDiv = document.createElement('div');
+  chaptersDiv.className = 'review-chapters';
+  for (const ch of REVIEW_CHAPTERS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = ch.timestamp === currentChapter.timestamp ? 'chapter-btn active' : 'chapter-btn';
+    btn.textContent = `${ch.timestamp} ${ch.title}`;
+    btn.addEventListener('click', () => {
+      state.review.seconds = ch.seconds;
+      renderReviewLesson();
+    });
+    chaptersDiv.appendChild(btn);
+  }
+
+  card.append(title, sug, bars, chTitle, caption, controls, slider, chaptersDiv);
+  els.reviewLessonMount.replaceChildren(card);
+}
+
+function updateStreakIfFinished() {
+  if (!state.view.done || !state.runId) return;
+  if (localStorage.getItem(STREAK_COUNTED_KEY) === state.runId) return;
+
+  localStorage.setItem(STREAK_COUNTED_KEY, state.runId);
+  if (state.view.label === 'Demonstrated Understanding') {
+    state.nonMasteryStreak = 0;
+  } else {
+    state.nonMasteryStreak += 1;
+  }
+  localStorage.setItem(STREAK_KEY, String(state.nonMasteryStreak));
+}
+
 function renderControls() {
   const { turn, maxTurns, hintsUsed, maxHints, done } = state.view;
   renderDots(els.turnDots, turn, maxTurns);
@@ -184,9 +711,12 @@ function renderControls() {
 }
 
 function renderAll() {
+  updateStreakIfFinished();
   renderBuddies();
   renderMessages();
   renderSummary();
+  renderTeachBack();
+  renderReviewLesson();
   renderControls();
 }
 
@@ -275,15 +805,22 @@ async function handleShowSolution() {
 
 function handleNewRun() {
   localStorage.removeItem(STORAGE_KEY);
+  clearTeachVideo();
+  stopReviewPlayback();
   state.runId = null;
+  state.teach.text = '';
+  state.teach.result = null;
+  state.review.initializedForRun = null;
   state.view = {
     turn: 0,
     maxTurns: 3,
     hintsUsed: 0,
     maxHints: 2,
     done: false,
+    solutionRevealed: false,
     label: null,
     buddyId: state.selectedBuddy,
+    checkpoints: {},
     messages: [],
     summary: null,
     solution: null,

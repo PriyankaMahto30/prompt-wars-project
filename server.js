@@ -8,6 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleTutorRequest } from './src/handlers/tutorHandler.js';
+import { handleTeachRequest } from './src/handlers/teachHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -53,7 +54,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/api/teach') {
-    return sendJson(res, 501, { error: 'Teach-Back endpoint will be enabled in Step 6.' });
+    const body = req.method === 'POST' ? await readJsonBody(req) : {};
+    const result = await handleTeachRequest({ method: req.method, body });
+    return sendJson(res, result.status, result.body);
   }
 
   // Static file serving from public/
