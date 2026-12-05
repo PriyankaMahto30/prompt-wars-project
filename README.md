@@ -1,10 +1,13 @@
-# Teach, Don't Tell
+# Teach, Don't Tell — AI Learning Companion
 
-A Socratic Binary Search AI Learning Companion that guides learners to trace the algorithm themselves instead of giving away answers, with a 3-part responsive interface, a dedicated AI Study Chatbot, Teach-Back, and a 60-second Review Lesson.
+A Socratic Binary Search AI tutor that guides learners to trace the algorithm themselves instead of giving away answers, built with a 3-part responsive Black & White interface, an interest-aware AI Study Chatbot, Teach-Back, and a 60-second Review Lesson.
 
-## Project Description (132 words)
+- **Live Demo:** https://prompt-wars-project-sigma.vercel.app/
+- **GitHub Repository:** https://github.com/PriyankaMahto30/prompt-wars-project
 
-Teach, Don't Tell is an AI tutor that guides learners to trace Binary Search themselves. Gemini evaluates each explanation in structured JSON, identifies gaps, and writes progressive hints, while application code enforces three turns, two hints, one neutral clarification, and Show Solution rules. A hint guard blocks leaked numbers, and a clearly labelled fallback handles provider failures. Learners receive an evidence-based understanding label and one next step. A three-part Black & White interface offers a study buddy, optional interests, a starting estimate, a pictorial concept walkthrough, a skippable demo tour, and a right-hand AI Study Chatbot for unlimited step-by-step questions. Afterwards, learners can teach the concept back in local-only video with a spoken follow-up and custom practice check, or use a timestamped review lesson.
+## Project Description (134 words)
+
+Teach, Don't Tell is an AI tutor that guides learners to trace Binary Search themselves. Gemini evaluates each explanation in structured JSON, identifies gaps, and writes progressive hints, while application code enforces three turns, two hints, one neutral clarification, and Show Solution rules. A hint guard blocks leaked numbers, and a clearly labelled fallback handles provider failures. Learners receive an evidence-based understanding label and one next step. A three-part Black & White interface offers a study buddy, optional interests (Football, Music, Games, Cooking), a starting estimate, clickable subtopics, a pictorial walkthrough, a skippable demo tour, and a right-hand AI Study Chatbot that explains Binary Search using selected interest situations. Afterwards, learners can teach the concept back in local-only video with a spoken follow-up and custom practice check, or use a timestamped review lesson.
 
 ## Stack
 
@@ -33,7 +36,7 @@ Teach, Don't Tell is an AI tutor that guides learners to trace Binary Search the
 
 ### Vercel Deployment
 
-Deploy to Vercel and configure environment variables:
+Deploy to Vercel and configure environment variables in **Settings → Environment Variables**:
 - `GEMINI_API_KEY`
 - `GEMINI_MODEL` (optional, defaults to `gemini-3.5-flash-lite`)
 
@@ -48,9 +51,9 @@ Deploy to Vercel and configure environment variables:
 ## Tutoring Flow & Features
 
 - **3-Part Layout:**
-  - **Left:** Study buddy picker, optional interests (`Football`, `Music`, `Games`, `Cooking`), starting estimate (pacing guide), and Pictorial Concept Walkthrough.
-  - **Center:** Practice problem (`Find 31`), turn/hint meters, 3-turn trace chat log, summary, Teach-Back, and 1-minute Review Lesson.
-  - **Right:** Dedicated **AI Study Chatbot** (`/api/ask`) with quick-question chips and unlimited step-by-step Q&A that never consumes trace turns.
+  - **Left:** Study buddy picker, optional interests (`Football`, `Music`, `Games`, `Cooking`), starting estimate (pacing guide), clickable **Binary Search Subtopics**, and **Pictorial Concept Walkthrough**.
+  - **Center:** Practice problem (`Find 31`), turn/hint meters, 3-turn trace chat log, summary, **Teach-Back**, and 1-minute **Review Lesson**.
+  - **Right:** Dedicated **AI Study Chatbot** (`/api/ask`) with quick-question chips, interest-based situational explanations, and unlimited step-by-step Q&A that never consumes trace turns.
 - **Enforced Limits:** Max 3 turns (including empty, off-topic, prompt-injection, and Show Solution), max 2 hints (1 if Turn 1 neutral clarification is used).
 - **Labels:** `Demonstrated Understanding` (correct before any hint), `Developing` (correct after hints), `Getting Started` (worked solution needed).
 - **Teach-Back & Review Lesson:** Up to 3 Teach-Back attempts per finished run (local-only video, spoken follow-up question rephrased with learner interests/gaps, and optional custom practice check). A 60-second captioned Review Lesson is offered after a run ends when the solution was needed or after two consecutive non-mastery runs.
