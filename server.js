@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleTutorRequest } from './src/handlers/tutorHandler.js';
 import { handleTeachRequest } from './src/handlers/teachHandler.js';
+import { handleAskRequest } from './src/handlers/askHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -55,6 +56,12 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/teach') {
     const body = req.method === 'POST' ? await readJsonBody(req) : {};
     const result = await handleTeachRequest({ method: req.method, body });
+    return sendJson(res, result.status, result.body);
+  }
+
+  if (url.pathname === '/api/ask') {
+    const body = req.method === 'POST' ? await readJsonBody(req) : {};
+    const result = await handleAskRequest({ method: req.method, body });
     return sendJson(res, result.status, result.body);
   }
 

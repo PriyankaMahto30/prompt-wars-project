@@ -62,6 +62,15 @@ const REVIEW_CHAPTERS = [
   },
 ];
 
+const DEFAULT_QUESTION_OPTIONS = [
+  'How is mid calculated?',
+  'How do low and high update?',
+  'Why must the array be sorted?',
+  'When does the search stop?',
+  'What is the time & space complexity?',
+  'Walk me through Step 1 slowly',
+];
+
 const els = {
   arrayGrid: document.getElementById('array-grid'),
   buddyOptions: document.getElementById('buddy-options'),
@@ -79,8 +88,11 @@ const els = {
   teachBackMount: document.getElementById('teach-back-mount'),
   reviewLessonMount: document.getElementById('review-lesson-mount'),
   answerForm: document.getElementById('answer-form'),
+  quickQuestionsBox: document.getElementById('quick-questions-box'),
+  quickQuestions: document.getElementById('quick-questions'),
   answerInput: document.getElementById('answer-input'),
   submitBtn: document.getElementById('submit-btn'),
+  askBtn: document.getElementById('ask-btn'),
   showSolutionBtn: document.getElementById('show-solution-btn'),
   newRunBtn: document.getElementById('new-run-btn'),
   charCounter: document.getElementById('char-counter'),
@@ -107,6 +119,8 @@ let state = {
   },
   busy: false,
   nonMasteryStreak: Number(localStorage.getItem(STREAK_KEY) || '0'),
+  qaMessages: [],
+  questionOptions: [...DEFAULT_QUESTION_OPTIONS],
   teach: {
     text: '',
     result: null,
@@ -194,6 +208,11 @@ function formatTutorHeader(msg) {
       ? `${base} (fallback mode: AI unavailable, rule-based reply)`
       : base;
   }
+  if (msg.kind === 'qa_answer') {
+    return msg.fallback
+      ? 'Tutor Q&A (fallback mode: Concept Card)'
+      : 'Tutor Q&A';
+  }
   if (msg.kind === 'clarification') return 'Clarifying question';
   if (msg.kind === 'redirect') return 'Stay on track';
   if (msg.kind === 'solution') return 'Worked solution';
@@ -203,7 +222,7 @@ function formatTutorHeader(msg) {
 
 function renderMessages() {
   els.chatLog.replaceChildren();
-  const messages = state.view.messages || [];
+  const messages = [...(state.view.messages || []), ...(state.qaMessages || [])];
 
   for (const msg of messages) {
     const card = document.createElement('div');
@@ -223,6 +242,22 @@ function renderMessages() {
 
   if (messages.length > 0 && els.chatLog.lastElementChild) {
     els.chatLog.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function renderQuickQuestions() {
+  els.quickQuestionsBox.classList.toggle('hidden', state.view.done);
+  if (state.view.done) return;
+
+  els.quickQuestions.replaceChildren();
+  for (const qText of state.questionOptions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip-btn';
+    btn.textContent = qText;
+    btn.disabled = state.busy;
+    btn.addEventListener('click', () => handleAskQuestion(qText));
+    els.quickQuestions.appendChild(btn);
   }
 }
 
@@ -707,11 +742,13 @@ function renderControls() {
   const inputDisabled = state.busy || done;
   els.answerInput.disabled = inputDisabled;
   els.submitBtn.disabled = inputDisabled;
+  els.askBtn.disabled = inputDisabled;
   els.showSolutionBtn.disabled = inputDisabled;
 
   els.submitBtn.classList.toggle('hidden', done);
+  els.askBtn.classList.toggle('hidden', done);
   els.showSolutionBtn.classList.toggle('hidden', done);
-  els.newRunBtn.classList.toggle('hidden', !state.runId);
+  els.newRunBtn.classList.toggle('hidden', !state.runId && state.qaMessages.length === 0);
   els.answerInput.parentElement.querySelector('label').classList.toggle('hidden', done);
   els.answerInput.classList.toggle('hidden', done);
   els.charCounter.classList.toggle('hidden', done);
@@ -724,6 +761,7 @@ function renderAll() {
   renderSummary();
   renderTeachBack();
   renderReviewLesson();
+  renderQuickQuestions();
   renderControls();
 }
 
@@ -751,7 +789,6 @@ async function apiPost(payload) {
 }
 
 function saveRunToStorage() {
-  if (!state.runId || !state.run) return;
   localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify({
@@ -759,8 +796,55 @@ function saveRunToStorage() {
       run: state.run,
       view: state.view,
       teachResult: state.teach.result,
+      qaMessages: state.qaMessages,
+      questionOptions: state.questionOptions,
     })
   );
+}
+
+async function handleAskQuestion(overrideText) {
+  if (state.busy || state.view.done) return;
+  const question = typeof overrideText === 'string' ? overrideText : els.answerInput.value;
+  if (!question.trim()) {
+    showError('Select a question option or type a question first.');
+    return;
+  }
+
+  showError('');
+  state.busy = true;
+  renderAll();
+
+  try {
+    const history = state.qaMessages
+      .filter((m) => m.role === 'learner')
+      .map((m) => m.text);
+    const res = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, history }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Question failed (${res.status})`);
+    }
+    state.qaMessages.push(
+      { role: 'learner', kind: 'qa_question', text: question.trim() },
+      { role: 'tutor', kind: 'qa_answer', text: data.answer, fallback: Boolean(data.fallback) }
+    );
+    if (Array.isArray(data.followUpOptions) && data.followUpOptions.length > 0) {
+      state.questionOptions = data.followUpOptions;
+    }
+    if (typeof overrideText !== 'string') {
+      els.answerInput.value = '';
+      els.charCounter.textContent = '0 / 1500';
+    }
+    saveRunToStorage();
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    state.busy = false;
+    renderAll();
+  }
 }
 
 async function ensureRunStarted() {
@@ -836,6 +920,8 @@ function handleNewRun() {
   stopReviewPlayback();
   state.runId = null;
   state.run = null;
+  state.qaMessages = [];
+  state.questionOptions = [...DEFAULT_QUESTION_OPTIONS];
   state.teach.text = '';
   state.teach.result = null;
   state.review.initializedForRun = null;
@@ -866,15 +952,20 @@ function restoreOpenRun() {
 
   try {
     const saved = JSON.parse(raw);
-    if (!saved || !saved.runId || !saved.run || !saved.view) {
+    if (!saved || !saved.view) {
       localStorage.removeItem(STORAGE_KEY);
       return;
     }
-    state.runId = saved.runId;
-    state.run = saved.run;
+    state.runId = saved.runId || null;
+    state.run = saved.run || null;
     state.view = saved.view;
     state.selectedBuddy = saved.view.buddyId || 'bolt';
     state.teach.result = saved.teachResult || null;
+    state.qaMessages = Array.isArray(saved.qaMessages) ? saved.qaMessages : [];
+    state.questionOptions =
+      Array.isArray(saved.questionOptions) && saved.questionOptions.length > 0
+        ? saved.questionOptions
+        : [...DEFAULT_QUESTION_OPTIONS];
     renderAll();
   } catch {
     localStorage.removeItem(STORAGE_KEY);
@@ -893,6 +984,7 @@ els.answerInput.addEventListener('keydown', (event) => {
 });
 
 els.answerForm.addEventListener('submit', handleSubmit);
+els.askBtn.addEventListener('click', () => handleAskQuestion());
 els.showSolutionBtn.addEventListener('click', handleShowSolution);
 els.newRunBtn.addEventListener('click', handleNewRun);
 

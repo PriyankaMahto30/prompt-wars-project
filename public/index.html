@@ -73,17 +73,23 @@
         <section id="review-lesson-mount" class="hidden" aria-label="Review lesson"></section>
 
         <form id="answer-form" class="card answer-card">
+          <div id="quick-questions-box" class="quick-questions-box">
+            <span class="quick-questions-label">Ask a question step-by-step (doesn't use a turn)</span>
+            <div id="quick-questions" class="quick-questions" role="group" aria-label="Quick question options"></div>
+          </div>
+
           <label for="answer-input" class="card-title">Your answer or question</label>
           <textarea
             id="answer-input"
             name="answer"
             rows="5"
             maxlength="1500"
-            placeholder="Explain your trace in words or as a table"
+            placeholder="Explain your trace in words or as a table, or type a question and click Ask Question"
           ></textarea>
           <div class="form-footer">
             <div class="button-group">
-              <button type="submit" id="submit-btn" class="btn btn-primary">Submit</button>
+              <button type="submit" id="submit-btn" class="btn btn-primary">Submit Trace</button>
+              <button type="button" id="ask-btn" class="btn btn-outline">Ask Question</button>
               <button type="button" id="show-solution-btn" class="btn btn-outline">
                 Show Solution
               </button>
