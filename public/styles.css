@@ -117,10 +117,21 @@ body {
 }
 
 .pic-step {
+  width: 100%;
+  text-align: left;
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.5rem 0.65rem;
   background: var(--bot-bg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pic-step:hover {
+  border-color: var(--primary);
+  background: var(--chip-hover);
 }
 
 .pic-step-title {
@@ -394,8 +405,30 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--chip-bg);
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.buddy-option:hover:not(.disabled) {
+  border-color: var(--primary);
+  background: var(--chip-hover);
+}
+
+.buddy-option.selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+
+.buddy-option.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .buddy-option input:disabled {

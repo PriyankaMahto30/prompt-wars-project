@@ -255,8 +255,13 @@ function renderPictorialWalkthrough() {
   els.pictorialWalkthrough.replaceChildren();
 
   for (const step of PICTORIAL_STEPS) {
-    const box = document.createElement('div');
+    const box = document.createElement('button');
+    box.type = 'button';
     box.className = 'pic-step';
+    box.title = 'Click to ask the AI Chatbot about this step';
+    box.addEventListener('click', () => {
+      handleAskQuestion(`Explain "${step.title}": ${step.caption}`);
+    });
 
     const title = document.createElement('div');
     title.className = 'pic-step-title';
@@ -335,21 +340,24 @@ function renderPracticeArray() {
 }
 
 function renderBuddies() {
-  const locked = Boolean(state.runId);
+  const locked = Boolean(state.runId && state.view.turn > 0 && !state.view.done);
   els.buddyOptions.replaceChildren();
 
   for (const buddy of BUDDIES) {
+    const isSelected = state.selectedBuddy === buddy.id;
     const label = document.createElement('label');
-    label.className = 'buddy-option';
+    label.className = `buddy-option${isSelected ? ' selected' : ''}${locked ? ' disabled' : ''}`;
 
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = 'buddy';
     radio.value = buddy.id;
-    radio.checked = state.selectedBuddy === buddy.id;
+    radio.checked = isSelected;
     radio.disabled = locked;
     radio.addEventListener('change', () => {
       state.selectedBuddy = buddy.id;
+      saveRunToStorage();
+      renderBuddies();
     });
 
     const text = document.createElement('span');
